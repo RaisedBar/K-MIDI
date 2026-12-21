@@ -1,0 +1,114 @@
+# Moog Minimoog Voyager, written from the MIDI CC chart in the Minimoog Voyager manual ("How the Voyager handles
+# MIDI"). Knobs send 14-bit values as an MSB and an LSB (LSB = MSB + 32); only the MSBs are listed.
+
+[instrument]
+name = "Moog Voyager"
+bank_select = "cc0_cc32"
+
+[controllers]
+1 = "Mod Wheel"
+2 = "Mod 1"
+3 = "LFO Rate"
+4 = "Mod 2"
+5 = "Glide Rate"
+6 = "Mod Wheel Amount"
+7 = "Master Volume"
+8 = "Pedal Amount"
+9 = "Osc 1 Wave"
+10 = "Osc 2 Frequency"
+11 = "Osc 2 Wave"
+12 = "Osc 3 Frequency"
+13 = "Osc 3 Wave"
+14 = "External Level"
+15 = "Osc 1 Level"
+16 = "Osc 2 Level"
+17 = "Osc 3 Level"
+18 = "Noise Level"
+19 = "Filter Cutoff"
+20 = "Filter Spacing"
+21 = "Filter Resonance"
+22 = "Filter KB Amount"
+23 = "Filter Env Attack"
+24 = "Filter Env Decay"
+25 = "Filter Env Sustain"
+26 = "Filter Env Release"
+27 = "Amount To Filter"
+28 = "Volume Env Attack"
+29 = "Volume Env Decay"
+30 = "Volume Env Sustain"
+31 = "Volume Env Release"
+65 = { name = "Glide", values = "off_on" }
+67 = { name = "LFO Sync", values = "lfo_sync" }
+68 = { name = "Mod Wheel Source", values = "source" }
+69 = { name = "Mod Wheel Destination", values = "destination" }
+70 = { name = "Mod Wheel Shaping", values = "shaping" }
+71 = { name = "Pedal Source", values = "source" }
+72 = { name = "Pedal Destination", values = "destination" }
+73 = { name = "Pedal Shaping", values = "shaping" }
+74 = { name = "Osc 1 Octave", values = "octave" }
+75 = { name = "Osc 2 Octave", values = "octave" }
+76 = { name = "Osc 3 Octave", values = "octave" }
+77 = { name = "Osc 1-2 Sync", values = "off_on" }
+78 = { name = "Osc 3-1 FM", values = "off_on" }
+79 = { name = "Osc 3 KB Control", values = "off_on" }
+80 = { name = "Osc 3 Frequency Range", values = "lo_hi" }
+81 = { name = "External Switch", values = "off_on" }
+82 = { name = "Osc 1 Switch", values = "off_on" }
+83 = { name = "Osc 2 Switch", values = "off_on" }
+84 = { name = "Osc 3 Switch", values = "off_on" }
+85 = { name = "Noise Switch", values = "off_on" }
+86 = { name = "Filter Mode", values = "filter_mode" }
+87 = { name = "Envelope Gate", values = "env_gate" }
+88 = { name = "Release", values = "off_on" }
+
+[value_lists.off_on]
+0 = "Off"
+64 = "On"
+
+[value_lists.lo_hi]
+0 = "Lo"
+64 = "Hi"
+
+[value_lists.filter_mode]
+0 = "Dual Lowpass"
+64 = "Highpass/Lowpass"
+
+[value_lists.env_gate]
+0 = "Keyboard"
+64 = "On/Ext"
+
+[value_lists.lfo_sync]
+0 = "Off"
+32 = "MIDI"
+64 = "KB"
+96 = "Env Gate"
+
+[value_lists.source]
+0 = "Tri"
+16 = "Square"
+32 = "Osc 3"
+48 = "S&H"
+64 = "On/Mod2"
+80 = "Noise/PGM"
+
+[value_lists.destination]
+0 = "Pitch"
+16 = "Osc 2"
+32 = "Osc 3"
+48 = "Filter"
+64 = "Wave"
+80 = "LFO Rate/PGM"
+
+[value_lists.shaping]
+0 = "Filter Env"
+32 = "Velocity"
+64 = "Aftertouch"
+96 = "On/PGM"
+
+[value_lists.octave]
+0 = "32 foot"
+16 = "16 foot"
+32 = "8 foot"
+48 = "4 foot"
+64 = "2 foot"
+80 = "1 foot"

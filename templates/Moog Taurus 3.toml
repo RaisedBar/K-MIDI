@@ -1,0 +1,79 @@
+# Moog Taurus 3, written from the MIDI CC chart in the Taurus 3 User's Manual ("How the Taurus 3 handles MIDI").
+# Knobs send 14-bit values as an MSB and an LSB (LSB = MSB + 32); only the MSBs are listed, which the manual says
+# to use alone for 7-bit control. The chart gives each switch setting as the top of its band, e.g. octave 42 (LO),
+# 85 (MED), 127 (HI); the value lists below name each band by its lowest value.
+# Program changes 0-51 select presets A1-M4.
+
+[instrument]
+name = "Moog Taurus 3"
+
+[controllers]
+1 = "Mod Wheel (LFO Amounts)"
+3 = "LFO Rate/Clock"
+4 = "Arp Rate"
+5 = "Glide Rate"
+6 = "LFO Filter Amount"
+7 = "Volume"
+8 = "LFO Pitch Amount"
+10 = "Osc B Frequency"
+11 = "Osc B Beat"
+15 = "Osc Mix"
+19 = "Filter Cutoff"
+21 = "Filter Resonance"
+23 = "Filter Env Attack"
+24 = "Filter Env Decay"
+27 = "Filter Env Amount"
+28 = "Volume Env Attack"
+29 = "Volume Env Decay"
+30 = "Volume Env Sustain"
+65 = { name = "Glide Switch", values = "off_on" }
+68 = { name = "LFO Wave", values = "lfo_wave" }
+74 = { name = "Octave", values = "octave" }
+88 = { name = "Decay Switch", values = "off_on" }
+89 = { name = "Octave Switch", values = "off_on" }
+90 = { name = "Arp On/Off", values = "off_on" }
+91 = { name = "Arp Latch", values = "off_on" }
+102 = { name = "LFO Sync", values = "lfo_sync" }
+116 = { name = "Arp Octave", values = "arp_octave" }
+117 = { name = "Arp Pattern", values = "arp_pattern" }
+118 = { name = "Arp Order", values = "arp_order" }
+
+[value_lists.off_on]
+0 = "Off"
+64 = "On"
+
+[value_lists.octave]
+0 = "Lo"
+43 = "Med"
+86 = "Hi"
+
+[value_lists.lfo_wave]
+0 = "Square"
+32 = "Triangle"
+64 = "Ramp"
+96 = "Sawtooth"
+
+[value_lists.lfo_sync]
+0 = "Off"
+43 = "Key"
+86 = "MIDI"
+
+[value_lists.arp_order]
+0 = "Up"
+32 = "Down"
+64 = "Order"
+96 = "Random"
+
+[value_lists.arp_pattern]
+0 = "Loop"
+43 = "Back/Forth"
+86 = "Once"
+
+[value_lists.arp_octave]
+0 = "-2.1"
+19 = "-2"
+37 = "-1"
+55 = "0"
+74 = "1"
+92 = "2"
+110 = "2.1"

@@ -521,7 +521,10 @@ Each page has 8 knobs and 8 buttons:
 labelled "CC n" and not marked as a custom label, which is how Komplete Kontrol shows an unassigned control. That
 way, touching an empty knob can't change one of the instrument's parameters. These CCs are taken in this order
 from the CCs that MIDI leaves undefined: 14 to 31, 102 to 119, 85 to 90, 3 and 9, skipping any the instrument
-names and any placed in the template. In the unlikely case that none are left, they are used again anyway.
+names and any placed in the template. If the instrument uses all of those (the Groove Synthesis 3rd Wave uses
+nearly every CC), any other CC it doesn't use is taken, except bank select, modulation, data entry, the pedals
+(64 to 69) and the RPN and NRPN numbers. If none are left at all, the empty control is written as `null`, a
+control with nothing assigned, as some of Komplete Kontrol's own templates have.
 
 The rest of a **new template** is set as Komplete Kontrol sets it, until you change the wheels, touch strip and
 pedals with Layout > Wheels, touch strip and pedals:
@@ -657,7 +660,10 @@ settings until you change them.
 
 ## Finished templates
 
-`templates/` holds templates made with K-MIDI, ready to import into Komplete Kontrol:
+`templates/` holds templates made with K-MIDI, ready to import into Komplete Kontrol: two for the UDO Super Gemini,
+one for the Moog Voyager, two for the Groove Synthesis 3rd Wave, two for the ASM Hydrasynth Deluxe, and one for the Moog Taurus 3.
+
+### UDO Super Gemini
 
 - **UDO Super Gemini.kmt**: the whole keyboard plays on channel 1.
 - **UDO Super Gemini Split.kmt**: the same controls, with the keys up to B2 on channel 1 (the lower part) and from
@@ -689,6 +695,137 @@ panel.
 behaves according to a Super Gemini owner, though the manual says the opposite (the base channel is the upper
 layer). The channels, and whether the synth's dual mode layers both sounds from notes on channel 1, need checking
 on the hardware. The performance settings are sent on channel 1, the base channel.
+
+### Moog Voyager
+
+**Moog Voyager.kmt** has four pages on channel 1, laid out like the Voyager's front panel:
+
+- Page 1, oscillators (blue buttons): the three waveforms, the frequencies of oscillators 2 and 3, and glide rate;
+  buttons step through each oscillator's octave (32 to 1 foot) and switch sync, FM, oscillator 3's keyboard
+  control and frequency range, and glide.
+- Page 2, mixer and filter (orange): the levels of the three oscillators, noise and the external input, cutoff,
+  spacing and resonance; buttons switch each source on or off and change the filter mode.
+- Page 3, envelopes (green): attack, decay, sustain and release of the filter and volume envelopes; buttons for
+  the envelope gate and release switches.
+- Page 4, modulation and output (purple): LFO rate, the mod wheel and pedal bus amounts, the filter's keyboard
+  and envelope amounts, master volume, and a "Preset" knob that chooses a preset in the current bank; buttons step
+  through the source, destination and shaping of each bus, and the LFO sync mode.
+
+"Preset -" and "Preset +" (white, buttons 7 and 8 on pages 2 and 3) step through the presets of the current bank.
+The oscillator 2 and 3 frequencies (±7 semitones), filter spacing and amount to filter are centred, so they show
+values either side of the middle.
+
+The controllers and the switch settings are from the MIDI chart in the Voyager's manual, written up as
+**Moog Voyager.toml** in the same folder, which K-MIDI can open to make your own layout. The Voyager's knobs
+send 14-bit values in two controllers; the template sends the first (the MSB), so each knob has 128 steps rather
+than the panel's finer ones. The manual doesn't say which value of the oscillator 3 frequency switch is Lo;
+the template assumes 0, and the button's label says Lo/Hi. The chart repeats the bus source settings for the
+pedal destination, which looks like a misprint; the template uses the destinations the manual describes for
+both buses. **Not yet tried on a Voyager.** Bank select isn't sent, so the preset buttons stay in the bank chosen
+on the Voyager.
+
+### Groove Synthesis 3rd Wave
+
+The 3rd Wave is 4-part multitimbral, and its whole front panel takes 9 pages for one part, so there are two
+templates. Both use the 24-voice keyboard's CCs (the desktop modules map some differently) and the Asp
+instrument definition `Groove Synthesis/Groove Synthesis 3rd Wave.toml`, from the MIDI CC + SysEx spec v2.0.
+Set the global "MIDI param receive" to CC (or CC+NRPN).
+
+**Groove Synthesis 3rd Wave.kmt**: the front panel on channel 1. As on the synth, the knobs edit the part or parts
+selected for editing, and the keys play the program with its own layers and splits.
+
+- Page 1, oscillators 1 and 2 (blue): pitch, fine, wavetable and wave offset of each; buttons Part 1 to 4 (each
+  press is like pressing the panel's part button), Multi Mode, Wave Flow, Unison and Hold.
+- Page 2, oscillator 3 and levels (blue): oscillator 3, the three oscillator levels and volume; buttons
+  Program - and Program + step through the current bank's programs (0 to 99).
+- Page 3, wave envelope (cyan): the three times and three positions, and the Wave Surfer; buttons for the wave
+  envelope and each oscillator's use of it, the 4-6 trigger and Surfer Reset.
+- Page 4, filters (orange): the low-pass filter's cutoff, resonance, envelope amount and velocity, and the
+  state-variable filter's mode, cutoff, resonance and envelope amount; a Bandpass button.
+- Page 5, filter and amp envelopes (green).
+- Page 6, LFOs (purple): rate, amount, destination and delay of the selected LFO; buttons LFO 1 to 4 select one,
+  as on the panel, and LFO Shape steps through the shapes.
+- Page 7, envelopes 3 and 4 (lime): the four stages, destination, amount and velocity of the selected envelope;
+  buttons Env 3 and Env 4 select one.
+- Page 8, effects (magenta): mix and three parameters for each effect; buttons for on, clock sync and stepping
+  through the types.
+- Page 9, arpeggiator, sequencer and more (yellow): tempo, swing, quantize, low-pass saturation, state-variable
+  velocity, unison detune and pan spread; buttons for the arpeggiator (on, mode, range) and the sequencer's play
+  and record.
+
+**Groove Synthesis 3rd Wave Multitimbral.kmt**: for the synth's global "MIDI multitimbral mode", with parts 1 to 4
+on channels 1 to 4 (set "MIDI multitimbral ch part 1" to 4 to match, and use a program with all four parts on).
+Three pages for each part, labelled P1 to P4 and coloured red, blue, green and yellow:
+
+- Oscillators: the three wavetables and wave offsets, the Wave Surfer and volume; buttons for the wave envelope,
+  Wave Flow, Unison, Hold, the arpeggiator and the two effects.
+- Filters: low-pass cutoff, resonance, envelope amount and saturation; state-variable mode, cutoff, resonance and
+  envelope amount; a Bandpass button.
+- Envelopes: the filter and amp envelopes; buttons step through each effect's types.
+
+The keys are split at middle C: the lower keys (red) play part 1 and the upper keys (blue) part 2.
+
+In both, the fine tunings, envelope amounts and Wave Surfer show values either side of the middle, and LFO amount
+-100 to 100 percent. **Not yet tried on a 3rd Wave.** To check: that each part responds to CCs on its own
+channel in multitimbral mode; that the LFO, envelope 3/4 and part buttons select as the panel's buttons do (they
+send 127 while held and 0 when let go); and that the on/off buttons (Unison, Hold, the effects and so on) set
+their state from the value sent (127 on, 0 off) rather than switching on each press.
+
+### ASM Hydrasynth Deluxe
+
+The Deluxe plays two patches at once in Multi mode (Upper and Lower). Its parameters with CCs take 14 pages for
+one part, so there are two templates, from the Asp instrument definition `ASM/ASM Hydrasynth Deluxe.toml`. Set
+"Param TX/RX" (MIDI: Page 7) to CC.
+
+**ASM Hydrasynth Deluxe.kmt**: every parameter that has a CC, on channel 1, the Global channel. In Single mode it
+edits the patch; in Multi mode with "MIDITxRx" set to Separate, controls on the Global channel edit both parts.
+
+- Page 1, macros 1 to 8 (cyan); buttons Patch - and Patch + step through the current bank, and Glide.
+- Pages 2 and 3, oscillators and mixer (blue): each oscillator's WaveScan, cents, volume and pan, then noise and
+  ring modulator volume and pan, and RM12 depth.
+- Pages 4 and 5, mutators (purple): ratio, depth and dry/wet of mutators 1 to 4, detune, stereo width, glide time
+  and master volume.
+- Pages 6 and 7, filters (orange): cutoff, resonance, drive or morph and envelope 1 amount of each filter, then
+  keytrack, LFO 1 amount and Vel Env of each, and the amp's LFO 2 amount.
+- Pages 8 to 10, envelopes (green): attack, decay, sustain and release of envelopes 1 to 5, and the free-run rates
+  of the oscillators and noise.
+- Page 11, LFOs (yellow): rate and gain of LFOs 1 to 4.
+- Pages 12 and 13, effects (magenta): LFO 5, the pre- and post-effects' mix and first two parameters, delay and
+  reverb, and the ring modulator's free-run rate.
+- Page 14, arpeggiator (red): division, gate, mode, ratchet, chance, octave and length.
+
+**ASM Hydrasynth Deluxe Multi.kmt**: for Multi mode with "MIDITxRx" set to Separate and the default channels:
+Upper on channel 3 (labels starting "U", red) and Lower on channel 2 ("L", mint). Seven pages for each part:
+macros (and a Glide button), oscillators and mixer, mutators, filters, envelopes 1 and 2, LFOs 1 and 2 with glide
+time and width, and effects with volume. The keys are split at middle C: the lower keys (mint) play the Lower part
+on channel 2 and the upper keys (red) the Upper part on channel 3, since in Multi mode notes must arrive on the
+parts' own channels. A Dual (layered) Multi can't be played from both halves at once this way, as Komplete
+Kontrol zones can't overlap.
+
+In both, pans, oscillator cents, keytrack and the filters' envelope 1 amount, LFO 1 amount and Vel Env show values
+either side of the middle. The Hydrasynth uses almost every CC, so empty controls send CC 2 and 4, which it doesn't
+list. **Not yet tried on a Hydrasynth.**
+
+### Moog Taurus 3
+
+**Moog Taurus 3.kmt** has three pages on channel 1:
+
+- Page 1, oscillators and volume envelope (orange): Osc B frequency and beat, mix, glide, the volume envelope's
+  attack, decay and sustain, and volume; buttons step through the octave (Lo, Med, Hi) and switch glide, decay
+  and octave as the footswitches do.
+- Page 2, filter and LFO (blue): cutoff, resonance, envelope amount, the filter envelope's attack and decay, LFO
+  rate and its filter and pitch amounts; buttons step through the LFO wave and sync mode.
+- Page 3, arpeggiator (green): arpeggiator rate and the mod wheel amount; buttons for the arpeggiator's on/off,
+  latch, order, pattern and octave range.
+
+"Preset -" and "Preset +" (white, buttons 7 and 8 on every page) step through presets A1 to M4 (programs 0 to 51).
+Osc B frequency (about ±1 octave) and beat (±50 cents) show values either side of the middle.
+
+Asp's Taurus 3 definition is a copy of its Voyager one, so the controllers and switch settings are from the MIDI
+chart in the Taurus 3 manual, written up as **Moog Taurus 3.toml** in the same folder. The chart gives each
+switch setting as the top of its band (octave: 42 Lo, 85 Med, 127 Hi); the buttons send the lowest value of each
+band. Knobs send the first of their two controllers (the MSB), which the manual says to use alone for 7-bit
+control. **Not yet tried on a Taurus 3.**
 
 ## Instrument file formats
 

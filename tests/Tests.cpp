@@ -4,6 +4,7 @@
 #include <fstream>
 #include <functional>
 #include <iterator>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -428,6 +429,31 @@ static void testChannelsAndZones() {
 
 // Templates other people made are written back as they were: null and "CC n" controls, page names, short rows,
 // the keyboard's default colour, out-of-range controls, and wheels and pedals on channels of their own
+// Empty controls of an instrument that uses MIDI's undefined CCs send CCs it doesn't use, or nothing
+static void testSpareCcs() {
+    auto sparesOf = [](const Instrument& instrument) {
+        Layout layout;  // one page, all empty
+        json doc = json::parse(writeKmt(layout, instrument));
+        std::set<int> ccs;
+        int nulls = 0;
+        for (const char* row : {"knobs", "buttons"})
+            for (const json& c : doc["pages"][0][row]) {
+                if (c.is_null()) ++nulls;
+                else ccs.insert(c["mapping"]["assignment"]["cc"]["midi_cc_number"].get<int>());
+            }
+        return std::make_pair(ccs, nulls);
+    };
+    Instrument busy;
+    for (int cc = 1; cc <= 119; ++cc)
+        if (cc != 10 && cc != 74) busy.parameters.push_back(Parameter{ParamKind::CC, cc, "CC " + std::to_string(cc)});
+    auto [ccs, nulls] = sparesOf(busy);
+    CHECK((ccs == std::set<int>{10, 74}) && nulls == 0);
+    busy.parameters.push_back(Parameter{ParamKind::CC, 10, "Pan"});
+    busy.parameters.push_back(Parameter{ParamKind::CC, 74, "Cutoff"});
+    auto [none, allNull] = sparesOf(busy);
+    CHECK(none.empty() && allNull == 16);
+}
+
 static void testKeepingTemplates() {
     json doc = json::parse(readBytes(kSample));
     doc["color"] = "";
@@ -703,6 +729,20 @@ static void testTemplates() {
     }
     Layout split = loadKmt(dir + "/UDO Super Gemini Split.kmt");
     CHECK(split.zones.size() == 2 && split.zones[0].highestKey == 59 && split.zones[1].channel == 1);
+
+    std::string voyagerText = readBytes(dir + "/Moog Voyager.kmt");
+    Layout voyager = parseKmt(voyagerText);
+    Instrument none;
+    CHECK(writeKmt(voyager, none) == voyagerText);
+    CHECK(voyager.pages.size() == 4 && voyager.at({1, ControlKind::Button, 6}).param == (ParamRef{ParamKind::Program, 0}));
+
+    for (const char* name : {"Groove Synthesis 3rd Wave.kmt", "Groove Synthesis 3rd Wave Multitimbral.kmt",
+                             "ASM Hydrasynth Deluxe.kmt", "ASM Hydrasynth Deluxe Multi.kmt", "Moog Taurus 3.kmt"}) {
+        std::string text = readBytes(dir + "/" + name);
+        CHECK(writeKmt(parseKmt(text), none) == text);
+    }
+    Layout multi = loadKmt(dir + "/Groove Synthesis 3rd Wave Multitimbral.kmt");
+    CHECK(multi.pages.size() == 12 && multi.at({9, ControlKind::Knob, 0}).channel == 3 && multi.zones.size() == 2);
 }
 
 // KMidiTests --library <dir>: reads every instrument file under dir, lays each instrument out and writes its
@@ -823,6 +863,7 @@ int main(int argc, char** argv) {
                              Test{"program change", testProgramChange}, Test{"stepping", testStepping},
                              Test{"channels and zones", testChannelsAndZones}, Test{"templates", testTemplates},
                              Test{"keeping templates", testKeepingTemplates},
+                             Test{"spare CCs", testSpareCcs},
                              Test{"wheels, touch strip and pedals", testControllers},
                              Test{"keyboard zones", testZones},
                              Test{"picture and MIDI output", testTemplateOptions}}) {

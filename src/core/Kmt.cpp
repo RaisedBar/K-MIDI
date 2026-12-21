@@ -101,7 +101,8 @@ std::optional<json> keptBlank(const Slot& slot, int channel, const std::set<std:
     return blank;
 }
 
-// Hands out CCs for empty slots: MIDI's undefined CCs that the instrument and layout don't use
+// Hands out CCs for empty slots: MIDI's undefined CCs that the instrument and layout don't use; failing those, any
+// other CC they don't use, except those with a fixed meaning; failing those, none (-1: the slot is written as null)
 class SpareCcs {
 public:
     SpareCcs(const Layout& layout, const Instrument& instrument, const std::set<int>& alsoUsed) {
@@ -120,9 +121,15 @@ public:
         candidates.push_back(9);
         for (int cc : candidates)
             if (!used.count(cc)) spare_.push_back(cc);
-        if (spare_.empty()) spare_ = candidates;  // nothing is unused, so share them
+        if (spare_.empty()) {
+            // Bank select, modulation, data entry, the pedals, RPN and NRPN numbers, and channel mode messages are
+            // left out, as are 65-67, which some instruments read as pedals
+            const std::set<int> fixed = {0, 1, 6, 32, 38, 64, 65, 66, 67, 68, 69, 96, 97, 98, 99, 100, 101};
+            for (int cc = 1; cc <= 119; ++cc)
+                if (!used.count(cc) && !fixed.count(cc)) spare_.push_back(cc);
+        }
     }
-    int next() { return spare_[next_++ % spare_.size()]; }
+    int next() { return spare_.empty() ? -1 : spare_[next_++ % spare_.size()]; }
 
 private:
     std::vector<int> spare_;
@@ -381,6 +388,10 @@ std::string writeKmt(const Layout& layout, const Instrument& instrument, std::ve
                     blank.colour = slot.colour;
                     slot = blank;
                     cc = spare.next();
+                    if (cc < 0) {  // every CC is in use: an empty control that sends nothing
+                        row.push_back(nullptr);
+                        continue;
+                    }
                     slot.label = "CC " + std::to_string(cc);
                     custom = false;
                 }
