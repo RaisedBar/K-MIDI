@@ -1,5 +1,7 @@
 #include "SlotDialog.h"
 
+#include <algorithm>
+
 #include <wx/menuitem.h>
 
 #include <wx/button.h>
@@ -16,16 +18,19 @@
 
 using namespace kmidi;
 
-SlotDialog::SlotDialog(wxWindow* parent, SlotId id, const Slot& slot, const Parameter* parameter)
+SlotDialog::SlotDialog(wxWindow* parent, SlotId id, const Slot& slot, const Parameter* parameter,
+                       int templateChannel)
     : wxDialog(parent, wxID_ANY, wxString::FromUTF8("Edit " + describe(id))), id_(id), slot_(slot) {
     auto* top = new wxBoxSizer(wxVERTICAL);
 
     // What the control sends, for reference
     wxString sends;
     if (slot.param) {
-        sends = wxString::Format("Sends %s %d", kindName(slot.param->kind), slot.param->number);
-        if (parameter) sends += wxString::FromUTF8(" (" + parameter->name + ")");
-        if (parameter && !parameter->valueNames.empty()) {
+        sends = "Sends " + wxString::FromUTF8(sendsText(*slot.param));
+        bool program = slot.param->kind == ParamKind::Program;
+        if (parameter && !program) sends += wxString::FromUTF8(" (" + parameter->name + ")");
+        // A program change's names are the presets, too many to list here
+        if (parameter && !program && !parameter->valueNames.empty()) {
             wxString names;
             for (const auto& [value, name] : parameter->valueNames)
                 names += wxString::Format("%s%d %s", names.empty() ? "" : ", ", value, wxString::FromUTF8(name));
@@ -53,22 +58,33 @@ SlotDialog::SlotDialog(wxWindow* parent, SlotId id, const Slot& slot, const Para
     label_->SetMinSize(wxSize(250, -1));
     help::set(label_, "Label", help::kSlotLabel);
 
+    channel_ = static_cast<wxChoice*>(addRow("MIDI c&hannel:", [](wxWindow* p) -> wxWindow* {
+        return new wxChoice(p, wxID_ANY);
+    }));
+    channel_->Append(wxString::Format("The template's channel (%d)", templateChannel + 1));
+    for (int c = 1; c <= 16; ++c) channel_->Append(wxString::Format("%d", c));
+    channel_->SetSelection(slot.channel == kTemplateChannel ? 0 : slot.channel + 1);
+    help::set(channel_, "MIDI channel", help::kSlotChannel);
+
     bool knob = id.kind == ControlKind::Knob;
     if (!knob) {
         mode_ = static_cast<wxChoice*>(addRow("&When pressed:", [](wxWindow* p) -> wxWindow* {
-            wxString choices[] = {"Toggle between the lowest and highest values", "Step through the values"};
-            return new wxChoice(p, wxID_ANY, wxDefaultPosition, wxDefaultSize, 2, choices);
+            // In the order of ButtonMode
+            wxString choices[] = {"Toggle between the lowest and highest values", "Step through the values",
+                                  "Send one value", "Send the highest value while held, the lowest when released"};
+            return new wxChoice(p, wxID_ANY, wxDefaultPosition, wxDefaultSize, 4, choices);
         }));
-        mode_->SetSelection(slot.mode == ButtonMode::Increment ? 1 : 0);
+        mode_->SetSelection(static_cast<int>(slot.mode));
         help::set(mode_, "When pressed", help::kSlotMode);
     }
     auto makeSpin = [](wxWindow* p) -> wxWindow* {
         return new wxSpinCtrl(p, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxSP_ARROW_KEYS, 0, 127, 0);
     };
+    bool trigger = !knob && slot.mode == ButtonMode::Trigger;
     minimum_ = static_cast<wxSpinCtrl*>(addRow(knob ? "L&owest value:" : "L&owest (off) value:", makeSpin));
-    minimum_->SetValue(slot.minimum);
+    minimum_->SetValue(trigger ? 0 : slot.minimum);
     maximum_ = static_cast<wxSpinCtrl*>(addRow(knob ? "&Highest value:" : "&Highest (on) value:", makeSpin));
-    maximum_->SetValue(slot.maximum);
+    maximum_->SetValue(trigger ? 127 : slot.maximum);
     help::set(minimum_, knob ? "Lowest value" : "Lowest (off) value",
               knob ? help::kSlotMinimumKnob : help::kSlotMinimumButton);
     help::set(maximum_, knob ? "Highest value" : "Highest (on) value",
@@ -78,11 +94,19 @@ SlotDialog::SlotDialog(wxWindow* parent, SlotId id, const Slot& slot, const Para
             wxString choices[] = {"Whole number", "Percent"};
             return new wxChoice(p, wxID_ANY, wxDefaultPosition, wxDefaultSize, 2, choices);
         }));
-        display_->SetSelection(slot.display == KnobDisplay::Percent ? 1 : 0);
+        if (!slot.otherDisplay.empty()) {
+            display_->Append(wxString::FromUTF8("As in the template (" + slot.otherDisplay + ")"));
+            display_->SetSelection(2);
+        } else {
+            display_->SetSelection(slot.display == KnobDisplay::Percent ? 1 : 0);
+        }
         help::set(display_, "Show value as", help::kSlotDisplay);
     } else {
+        value_ = static_cast<wxSpinCtrl*>(addRow("Value s&ent:", makeSpin));
+        value_->SetValue(slot.maximum);
+        help::set(value_, "Value sent", help::kSlotValue);
         step_ = static_cast<wxSpinCtrl*>(addRow("S&tep:", [](wxWindow* p) -> wxWindow* {
-            return new wxSpinCtrl(p, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxSP_ARROW_KEYS, 1,
+            return new wxSpinCtrl(p, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxSP_ARROW_KEYS, -127,
                                   127, 1);
         }));
         step_->SetValue(slot.step);
@@ -92,13 +116,12 @@ SlotDialog::SlotDialog(wxWindow* parent, SlotId id, const Slot& slot, const Para
         wrap_->SetValue(slot.wrap);
         help::set(wrap_, "Go back to the lowest value after the highest", help::kSlotWrap);
         grid->Add(wrap_);
-        colour_ = static_cast<wxChoice*>(addRow("&Colour:", [](wxWindow* p) -> wxWindow* {
-            wxArrayString names;
-            for (const std::string& c : kColours) names.Add(wxString::FromUTF8(c));
-            return new wxChoice(p, wxID_ANY, wxDefaultPosition, wxDefaultSize, names);
-        }));
-        int colour = colour_->FindString(wxString::FromUTF8(slot.colour));
-        colour_->SetSelection(colour == wxNOT_FOUND ? 0 : colour);
+        colourNames_ = colourChoices(slot.colour);
+        colour_ = static_cast<wxChoice*>(
+            addRow("&Colour:", [](wxWindow* p) -> wxWindow* { return new wxChoice(p, wxID_ANY); }));
+        for (const std::string& c : colourNames_) colour_->Append(wxString::FromUTF8(colourLabel(c)));
+        colour_->SetSelection(static_cast<int>(
+            std::find(colourNames_.begin(), colourNames_.end(), slot.colour) - colourNames_.begin()));
         help::set(colour_, "Colour", help::kSlotColour);
         mode_->Bind(wxEVT_CHOICE, [this](wxCommandEvent&) { updateEnabled(); });
     }
@@ -118,26 +141,54 @@ SlotDialog::SlotDialog(wxWindow* parent, SlotId id, const Slot& slot, const Para
 
 void SlotDialog::updateEnabled() {
     if (!mode_) return;
-    bool increment = mode_->GetSelection() == 1;
+    auto mode = static_cast<ButtonMode>(mode_->GetSelection());
+    bool increment = mode == ButtonMode::Increment, trigger = mode == ButtonMode::Trigger;
     step_->Enable(increment);
     wrap_->Enable(increment);
+    value_->Enable(trigger);
+    minimum_->Enable(!trigger);
+    maximum_->Enable(!trigger);
 }
 
 bool SlotDialog::TransferDataFromWindow() {
-    if (minimum_->GetValue() > maximum_->GetValue()) {
+    auto mode = mode_ ? static_cast<ButtonMode>(mode_->GetSelection()) : ButtonMode::Toggle;
+    bool trigger = mode_ && mode == ButtonMode::Trigger;
+    if (!trigger && minimum_->GetValue() > maximum_->GetValue()) {
         wxMessageBox("The lowest value must not be above the highest value.", GetTitle(), wxOK | wxICON_WARNING, this);
         minimum_->SetFocus();
         return false;
     }
-    slot_.label = label_->GetValue().utf8_string();
+    if (mode_ && mode == ButtonMode::Increment && step_->GetValue() == 0) {
+        wxMessageBox("The step can't be 0. Use a positive step to go up through the values, or a negative one to go "
+                     "down.",
+                     GetTitle(), wxOK | wxICON_WARNING, this);
+        step_->SetFocus();
+        return false;
+    }
+    wxString label = label_->GetValue();
+    if (label.utf8_string() != slot_.label) slot_.customLabel = true;
+    slot_.label = label.utf8_string();
+    int channel = channel_->GetSelection();
+    slot_.channel = channel <= 0 ? kTemplateChannel : channel - 1;
     slot_.minimum = minimum_->GetValue();
     slot_.maximum = maximum_->GetValue();
-    if (display_) slot_.display = display_->GetSelection() == 1 ? KnobDisplay::Percent : KnobDisplay::Integer;
+    if (display_) {
+        int display = display_->GetSelection();
+        if (display < 2) {
+            slot_.display = display == 1 ? KnobDisplay::Percent : KnobDisplay::Integer;
+            slot_.otherDisplay.clear();
+        }
+    }
     if (mode_) {
-        slot_.mode = mode_->GetSelection() == 1 ? ButtonMode::Increment : ButtonMode::Toggle;
+        slot_.mode = mode;
+        if (trigger) {
+            slot_.minimum = 0;
+            slot_.maximum = value_->GetValue();
+        }
         slot_.step = step_->GetValue();
         slot_.wrap = wrap_->GetValue();
-        slot_.colour = colour_->GetStringSelection().utf8_string();
+        if (int c = colour_->GetSelection(); c >= 0 && c < static_cast<int>(colourNames_.size()))
+            slot_.colour = colourNames_[c];
     }
     return true;
 }

@@ -15,8 +15,30 @@ const char* kindName(ParamKind kind) {
         case ParamKind::CC: return "CC";
         case ParamKind::RPN: return "RPN";
         case ParamKind::NRPN: return "NRPN";
+        case ParamKind::Program: return "Program change";
     }
     return "";
+}
+
+std::string sendsText(ParamRef ref) {
+    if (ref.kind == ParamKind::Program) return kindName(ref.kind);
+    return std::string(kindName(ref.kind)) + " " + std::to_string(ref.number);
+}
+
+Parameter programChangeParameter(const Instrument& instrument) {
+    Parameter p;
+    p.kind = ParamKind::Program;
+    p.number = 0;
+    p.name = "Program change";
+    p.minimum = 0;
+    p.maximum = 127;
+    std::map<int, std::string> names;
+    for (const Preset& preset : instrument.presets) {
+        if (preset.program < 0 || preset.program > 127 || names.count(preset.program)) return p;
+        names[preset.program] = preset.name;
+    }
+    p.valueNames = names;
+    return p;
 }
 
 static bool isValidUtf8(const std::string& s) {

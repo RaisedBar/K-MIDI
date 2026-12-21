@@ -18,6 +18,8 @@ Narrator), and every command can be reached from the keyboard.
 - [Editing a control](#editing-a-control)
 - [Templates the program writes](#templates-the-program-writes)
 - [Opening an existing template](#opening-an-existing-template)
+- [Instruments with two parts](#instruments-with-two-parts)
+- [Finished templates](#finished-templates)
 - [Instrument file formats](#instrument-file-formats)
 - [Screen reader support](#screen-reader-support)
 - [Using K-MIDI on a Mac](#using-k-midi-on-a-mac)
@@ -34,7 +36,8 @@ Narrator), and every command can be reached from the keyboard.
 | REAPER bank files (`.reabank`) | Bank and preset names only: these files have no controller names. |
 | Kontrol MIDI templates (`.kmt`) | A template made earlier, or made in Komplete Kontrol, to change and save again. |
 
-All four formats also read presets (banks and programs), but presets aren't written into templates yet.
+All four formats also read presets (banks and programs). Any instrument can have program change controls: the
+parameters list offers *Program change* first (see [Program change](#program-change)).
 
 ## Installing
 
@@ -180,26 +183,30 @@ first (see [Opening an existing template](#opening-an-existing-template)).
 From top to bottom, and in Tab order:
 
 1. **Template name** (Alt+N): the name Komplete Kontrol shows for the template. It starts as the instrument's name.
-2. **MIDI channel** (Alt+I), 1 to 16: the channel that every knob and button sends on. The keys, wheels, pedals and
-   touch strip are also set to it.
-3. **Colour** (Alt+O): the template's colour.
-4. **Parameters** list (Alt+P): the instrument's parameters, in this order: CCs, then RPNs, then NRPNs, each in number
-   order. Its columns are:
+2. **MIDI channel** (Alt+I), 1 to 16: the channel the knobs and buttons send on, unless a control has a channel
+   of its own (see [Editing a control](#editing-a-control)). The wheels, pedals and touch strip are also set to it,
+   and so are keyboard zones that use the template's channel.
+3. **Colour** (Alt+O): the template's colour, or *The keyboard's default* to leave it to the keyboard.
+4. **Parameters** list (Alt+P): the instrument's parameters, in this order: *Program change*, then CCs, then RPNs,
+   then NRPNs, each in number order. Its columns are:
    - *Parameter*: the name.
-   - *Sends*: the message and number, e.g. "CC 74".
+   - *Sends*: the message and number, e.g. "CC 74", or "Program change".
    - *Range*: "0 to 127", or "5 values" for a parameter whose values have names.
-   - *Placed on*: the control it is on, e.g. "Page 1, knob 3"; blank if it isn't placed; "Can't be sent" for RPNs
-     and NRPNs.
+   - *Placed on*: the controls it is on, e.g. "Page 1, knob 3; page 8, knob 3 (channel 2)"; blank if it isn't
+     placed; "Can't be sent" for RPNs and NRPNs.
 5. **Place on a knob** (Alt+K) and **Place on a button** (Alt+U) buttons.
 6. **Template controls** list (Alt+T): every control of every page. Each page lists knobs 1 to 8, then buttons 1 to 8, so
    a template with 2 pages has 32 rows. Its columns are:
    - *Control*: e.g. "Page 2, button 4".
    - *Label*: the text the keyboard shows for it; blank for an empty control.
-   - *Sends*: e.g. "CC 74", followed by the parameter's name in brackets if the label is different; "Empty" for an
-     empty control.
+   - *Sends*: e.g. "CC 74", followed by the parameter's name in brackets if the label is different, and the
+     channel if the control has its own, e.g. "CC 74 (VCF Cutoff Frequency), channel 2"; "Program change";
+     "Empty" for an empty control; "Kept from the template" for a control K-MIDI can't edit (see
+     [Opening an existing template](#opening-an-existing-template)).
    - *Settings*: for a knob, its range and "percent" if it shows its value as a percentage, e.g. "0 to 100,
-     percent". For a button, what it does and its colour, e.g. "Toggles 0 and 127, Mint" or "Steps 0 to 39 by 1
-     and wraps, Mint".
+     percent". For a button, what it does and its colour, e.g. "Toggles 0 and 127, Mint", "Steps 0 to 39 by 1
+     and wraps, Mint", "Steps down from 127 to 0 by 1 and wraps, Red", "Sends 64, Mint" or "127 while held, 0
+     when released, Mint".
 7. **Move left** (Alt+V), **Move right** (Alt+R), **Switch knob/button** (Alt+S), **Edit...** (Alt+D) and
    **Clear** (Alt+A) buttons, which act on the control selected in the template controls list.
 8. The **status bar**, which shows the last message spoken (see
@@ -243,12 +250,16 @@ The window's title is the template's name, with "(changed)" after it when there 
    Each parameter goes on the first empty control of that kind starting at the control selected in the template
    controls list. If that control is a different kind (a button when placing on a knob, say), it starts at the
    first control of that kind on the same page. If there are no empty controls left, a page is added. Several
-   parameters are placed one after another, in the order they are listed. A parameter that is already placed
-   moves to its new control, so each parameter is on one control at most. You hear where it went, e.g. "Cutoff is
-   on page 1, knob 3." RPNs and NRPNs aren't placed, and a message lists them.
+   parameters are placed one after another, in the order they are listed. A parameter that is already placed on
+   the template's channel moves to its new control, so each parameter is on one control at most for each channel
+   (controls given a channel of their own are left where they are). You hear where it went, e.g. "Cutoff is on
+   page 1, knob 3." RPNs and NRPNs aren't placed, and a message lists them. Program change is placed differently:
+   see [Program change](#program-change).
 4. **Add or remove pages** from the Layout menu: Add page (Ctrl+Shift+N) adds an empty page at the end, and Remove
    empty pages at the end does what it says, always keeping at least one page. **Automatic layout** (Ctrl+L) lays
-   out the whole template again, after asking; it keeps the template's name, channel and colour.
+   out the whole template again, after asking; it keeps the template's name, channel, colour and keyboard zones.
+   **Copy pages for another channel** and **Keyboard zones** are for instruments with two parts: see
+   [Instruments with two parts](#instruments-with-two-parts).
 5. **Undo** a change with Edit > Undo (Ctrl+Z), and redo it with Edit > Redo (Ctrl+Y). See
    [Undo and redo](#undo-and-redo).
 6. **Set the template's name, MIDI channel and colour** at the top of the window.
@@ -303,6 +314,8 @@ shortcuts) lists the most-used shortcuts. See [Help](#help).
 | Automatic layout | Ctrl+L |
 | Add page | Ctrl+Shift+N |
 | Remove empty pages at the end | |
+| Copy pages for another channel... | |
+| Keyboard zones... | |
 
 **Help**
 
@@ -372,6 +385,9 @@ the knobs, filling page 1, then page 2, and so on. Left out are:
 
 You can still place any of the left-out CCs yourself.
 
+**For an instrument with presets but no CCs** (a REAPER bank file, say), program change buttons to step down and
+up are put on page 1, buttons 1 and 2, and a knob that chooses any program on page 1, knob 1.
+
 ### Switches
 
 A parameter is a switch, and goes on a button, if it has a range of 0 to 1, or its name contains (ignoring case)
@@ -384,9 +400,29 @@ A parameter placed on a control (by the automatic layout or by you) starts with:
 - its name as the label
 - its range, clamped to 0 to 127; 0 to 127 if the file gives none
 - for a knob: its value shown as a whole number
-- for a button: toggle between the lowest and highest values if it is a switch, has 2 values or fewer, or has
-  more than 32 values; otherwise step through its values one at a time, going back to the lowest after the
+- for a button with more than two named values: step through them, one press for each (see below)
+- for any other button: toggle between the lowest and highest values if it is a switch, has 2 values or fewer, or
+  has more than 32 values; otherwise step through its values one at a time, going back to the lowest after the
   highest. Buttons are Mint.
+
+Named values often each start a band of the range, as in "0 = Off, 43 = 1/2, 85 = On". A button for such a
+parameter starts at the first value and steps by the smallest amount that lands in each band in turn, then goes
+back to the first: 0, 43, 86 for those three values, or 0, 22, 44, 66, 88, 110 for six values at 0, 21, 43, 64, 85
+and 107.
+
+### Program change
+
+*Program change* is the first row of the parameters list for every instrument. It can be placed on as many
+controls as you like:
+
+- **Enter** or **Ctrl+P** places a pair of buttons, labelled "Program -" and "Program +", that step down and up
+  through programs 0 to 127, going round at the ends.
+- **Ctrl+K** places a knob, labelled "Program", that chooses any program from 0 to 127.
+- **Ctrl+Shift+K** places one button that steps up.
+
+Edit them to change the range of programs, or to make a button send one program (When pressed: Send one value).
+The help for the row says how many controls it is on. When the instrument's presets are in one bank, their names
+are the names of the program numbers.
 
 ## Editing a control
 
@@ -397,22 +433,33 @@ names if it has any.
 For a **knob**:
 
 - **Label**: the text the keyboard shows.
+- **MIDI channel**: *The template's channel* (it follows the MIDI channel field), or a channel from 1 to 16 of the
+  control's own.
 - **Lowest value** and **Highest value** (0 to 127): the values it sends at each end of its travel.
-- **Show value as**: *Whole number* or *Percent*.
+- **Show value as**: *Whole number* or *Percent*. A knob from an opened template that is shown another way, such
+  as `bipolar_int`, also has *As in the template*, which keeps it.
 
 For a **button**:
 
-- **Label**.
-- **When pressed**: *Toggle between the lowest and highest values* (each press switches between them), or *Step
-  through the values* (each press sends the next value).
+- **Label** and **MIDI channel**, as for a knob.
+- **When pressed**:
+  - *Toggle between the lowest and highest values*: each press switches between them.
+  - *Step through the values*: each press sends the next value.
+  - *Send one value*: each press sends the value in Value sent.
+  - *Send the highest value while held, the lowest when released*.
 - **Lowest (off) value** and **Highest (on) value** (0 to 127): for a toggle, the values it sends when off and
-  on; for stepping, the first and last values.
-- **Step** (1 to 127): how far each press moves, when stepping.
-- **Go back to the lowest value after the highest**: when stepping, whether it starts again after the last value.
-- **Colour**: the button's colour.
+  on; for a held button, when released and while held; for stepping, the range it steps through.
+- **Value sent** (0 to 127): the value a button set to send one value sends.
+- **Step** (-127 to 127, not 0): how far each press moves, when stepping. A positive step goes up from the lowest
+  value; a negative step goes down from the highest.
+- **Go back to the lowest value after the highest**: when stepping, whether it starts again at the other end.
+- **Colour**: the button's colour: *The keyboard's default*, one of 17 colours, or *Black*, which seems to leave
+  the button unlit.
 
-Step and Go back to the lowest value are only available when stepping. The lowest value can't be above the
-highest: if it is, OK says so and leaves the dialog open.
+Each setting is only available when it applies to what the button does. The lowest value can't be above the
+highest, and the step can't be 0: OK says so and leaves the dialog open.
+
+For a program change, the values are program numbers.
 
 ## Templates the program writes
 
@@ -421,9 +468,12 @@ order, 4-space indents, Windows (CRLF) line endings, and no line ending at the e
 
 Each page has 8 knobs and 8 buttons:
 
-- A **knob** sends its CC on the template's channel with an absolute range (its lowest and highest values), and
-  shows its value as a whole number or a percentage.
-- A **button** sends its CC, either toggling between two values or stepping through a range, and has a colour.
+- A **knob** sends its CC or program change on its channel with an absolute range (its lowest and highest values),
+  and shows its value as a whole number or a percentage.
+- A **button** sends its CC or program change, toggling between two values, stepping through a range, sending
+  one value (`trigger`) or sending a value while held (`gate`), and has a colour.
+- A program change is written as `"program_change": {"midi_channel": n}`, with the same behaviours as a CC. This
+  was worked out from templates posted in the Native Instruments forum, such as the UDO Super 6 sample.
 - A placed control's label is marked as a custom label.
 
 **Empty controls** can't simply be left out of a page, so each is given a CC that the instrument doesn't use,
@@ -434,7 +484,7 @@ names and any placed in the template. In the unlikely case that none are left, t
 
 The rest of a **new template** is set as Komplete Kontrol sets it:
 
-- Keys: the whole keyboard, no transposition, the template's colour
+- Keys: the whole keyboard (or the zones set with Keyboard zones), no transposition, the template's colour
 - Mod wheel: CC 1, 0 to 127
 - Pitch bend wheel: pitch bend, 0 to 16383
 - Touch strip: CC 5, 0 to 127
@@ -443,24 +493,89 @@ The rest of a **new template** is set as Komplete Kontrol sets it:
 - The two assignable pedal inputs: unassigned
 - The template name is shown, and the template has no picture
 
-All of these are sent on the template's MIDI channel.
+The wheels, pedals and touch strip send on the template's MIDI channel, and so do keyboard zones that use the
+template's channel.
 
 ## Opening an existing template
 
 File > Open template (Ctrl+Shift+O) opens a `.kmt` file, made by K-MIDI or by Komplete Kontrol, so you can
 rearrange it and save it again.
 
-- Its name, colour, MIDI channel (from the keys' channel) and pages are read in. Up to 8 knobs and 8 buttons are
-  read from each page.
-- Controls with Komplete Kontrol's own "CC n" labels (not custom labels) are read as empty, as are controls that
-  send anything other than a CC.
-- Its settings for the keys, wheels, pedals and touch strip, its picture, and anything else in the file are kept
-  as they are when you save it. Only the name, colour, pages and MIDI channels are changed.
+- Its name, colour, pages and keyboard zones are read in. Up to 8 knobs and 8 buttons are read from each page.
+- Its MIDI channel is the one most of its controls send on (or the first keyboard zone's, if it has no controls).
+  Controls and zones on other channels keep their own channels. The wheels, pedals and touch strip keep their
+  channels too, and follow the MIDI channel field only if they were on the template's channel.
+- Controls with Komplete Kontrol's own "CC n" labels (not custom labels, and naming the CC they send) are read as
+  empty, but they still send that CC: the list shows them as, for example, "Empty (sends CC 116, as in the
+  template)", and they are saved unchanged until you place something there. If you place a parameter that sends
+  the same CC on the same channel, the empty control is given a spare CC instead. Spaces the template leaves
+  blank (`null` in the file) are also empty, and are saved blank.
+- Page names, and pages with fewer than 8 knobs or buttons, are kept.
+- Controls K-MIDI can't edit, such as buttons that play a note or knobs with relative behaviours, are kept
+  exactly as they are. They show as "Kept from the template" and can be moved or cleared, but not edited or
+  switched between knob and button.
+- Whether each label is a custom label is kept, until you edit the label.
+- Its settings for the wheels, pedals and touch strip, its picture, and anything else in the file are kept as they
+  are when you save it. Only the name, colour, pages, keyboard zones and MIDI channels are changed, and only what
+  you change: opening a template and saving it again writes the same settings. This was checked with the 91
+  templates posted in the Native Instruments forum's template sharing thread.
 
 To place more of an instrument's parameters on a template, **open the instrument first, then the template**:
 opening an instrument replaces the template with an automatic layout, but opening a template keeps the instrument
 that is open. With the instrument open, the template controls list shows the parameter names of the CCs the
 template sends, and the parameters list shows where each is placed.
+
+## Instruments with two parts
+
+Some instruments play two sounds at once on two MIDI channels: a bi-timbral synth such as the UDO Super Gemini,
+or two layers or parts of a workstation. K-MIDI can give each control its own channel, and split the keyboard
+between channels.
+
+- **Edit a control** and set its MIDI channel to reach the other part.
+- **Layout > Copy pages for another channel** adds copies of pages after the last page, with every control set to
+  the channel you choose (it starts at the channel after the template's). Lay out one part, copy its pages for
+  the other part, then edit the copies' labels so the keyboard's display says which part each is for.
+- **Layout > Keyboard zones** sets the keys to *One zone for the whole keyboard*, on the template's channel or
+  another, or *Split into a lower and an upper zone*, with the first key of the upper zone (named as Komplete
+  Kontrol names notes, with middle C, note 60, as C3) and a channel for each zone. A new split puts the lower zone
+  on the template's channel and the upper zone on the next channel. You hear the zones after a change, e.g. "The
+  keyboard has 2 zones: C-2 to B2 on channel 1, C3 to G8 on channel 2."
+
+A Kontrol S MK3 template can't play two channels from the same key, so to layer two sounds use the instrument's
+own layer or dual mode, playing it on one channel. Templates opened with more than two zones keep them until you
+change them with Keyboard zones.
+
+The wheels, pedals and touch strip send on the template's channel only.
+
+## Finished templates
+
+`templates/` holds templates made with K-MIDI, ready to import into Komplete Kontrol:
+
+- **UDO Super Gemini.kmt**: the whole keyboard plays on channel 1.
+- **UDO Super Gemini Split.kmt**: the same controls, with the keys up to B2 on channel 1 (the lower part) and from
+  C3 up on channel 2 (the upper part).
+
+Both have 12 pages. Labels start with "U" for the upper layer and "L" for the lower layer, so the keyboard's
+display says which layer a control is for:
+
+- Pages 1 and 2, the performance, on channel 1: buttons "Perf -" and "Perf +" step down and up through the
+  performances of group A (program changes 0 to 63, as group B has been reported not to respond to program
+  changes), a knob "Perf" (page 2, knob 5) chooses any of them, and the performance settings: tempo, portamento,
+  detune, LFO 2, the layer and oscillator selectors, octave and bender amounts.
+- Pages 3 to 7, the upper layer, on channel 2: oscillators; filter and amplifier with the voice settings;
+  envelopes, LFO 1 shape, chorus, delay freeze and manual mode; LFO 1, holds and the arpeggiator; delay and
+  output.
+- Pages 8 to 12, the lower layer, on channel 1, laid out the same way as the upper layer.
+
+Selectors with named settings (waveforms, ranges, modes) are buttons that step through the settings, one press
+for each. Manual mode is a button that sends 64. The parameters and their settings are from the Asp instrument
+definition `UDO/UDO Super Gemini.toml`, written from UDO's manual, and the page grouping follows the synth's front
+panel.
+
+**Not yet tried on a Super Gemini.** The lower layer on channel 1 and the upper on channel 2 is how the synth
+behaves according to a Super Gemini owner, though the manual says the opposite (the base channel is the upper
+layer). The channels, and whether the synth's dual mode layers both sounds from notes on channel 1, need checking
+on the hardware. The performance settings are sent on channel 1, the base channel.
 
 ## Instrument file formats
 
@@ -591,14 +706,13 @@ control in the template controls list.
 
 - **Kontrol S MK3 only.** The Kontrol S MK2 stores MIDI templates differently (all in one settings file) and
   isn't supported.
-- **Only CCs.** Kontrol S MK3 templates can't send RPNs or NRPNs (Native Instruments staff have said NRPN isn't
-  supported), so those parameters are listed but can't be placed.
-- **Program changes aren't written yet.** Kontrol S MK3 buttons can send program changes, but no sample template
-  with one has been found to show how a `.kmt` file stores it. So presets read from any file aren't put on
-  buttons. A `.kmt` saved by Komplete Kontrol with a program change button would make it possible to add this.
-- **Colours.** Violet, Fuchsia, Red and Mint have been seen in templates made by Komplete Kontrol. Orange,
-  Yellow, Lime, Green, Cyan, Turquoise, Blue, Plum, Purple, Magenta and White follow Native Instruments' colour
-  names but haven't been tested. If Komplete Kontrol rejects a template, try one of the confirmed colours.
+- **CCs and program changes only.** Kontrol S MK3 templates can't send RPNs or NRPNs (Native Instruments staff
+  have said NRPN isn't supported), so those parameters are listed but can't be placed. Bank select isn't sent
+  with program changes.
+- **Program changes are untested in Komplete Kontrol.** Their format was worked out from templates other people
+  posted, not checked by loading a template K-MIDI wrote.
+- **Notes and relative knobs.** Controls that play notes, and knobs with relative behaviours, are kept from opened
+  templates but can't be made or edited.
 - **Picture.** New templates have no picture. A template opened from a `.kmt` file keeps its picture.
 - **Label length.** The keyboard's displays may shorten long labels. K-MIDI doesn't limit their length,
   so edit any that are too long.
@@ -623,6 +737,7 @@ src/app/             the wxWidgets program
   App.cpp            start-up and command line
   MainFrame.*        the main window, menus and commands
   SlotDialog.*       the Edit control dialog
+  LayoutDialogs.*    the Copy pages for another channel and Keyboard zones dialogs
   TableView.*        the lists: a Windows list view, or a native table (wxDataViewCtrl) on macOS
   ContextHelp.*      F1 help: shows each control's help in a web view (wxWebView), or a text box without one
   HelpTexts.cpp      the help texts and the keyboard shortcut list
@@ -636,12 +751,16 @@ installer/           the Windows installer and portable zip (Inno Setup script, 
                      Mac app (make-mac-portable.sh)
 triplets/            vcpkg settings for the Mac libraries: static, for macOS 11 and later
 .github/workflows/   the Mac build on GitHub Actions
-samples/kmt/         a template made by Komplete Kontrol, which the .kmt format was worked out from
+samples/kmt/         templates made by Komplete Kontrol, which the .kmt format was worked out from
+templates/           finished templates made with K-MIDI (see Finished templates)
 ```
 
-The sample template, for a Korg opsix, is from
-[laserbeak/Komplete-Kontrol-MK3-Stuff](https://github.com/laserbeak/Komplete-Kontrol-MK3-Stuff). The `.ins` test
-files are copied from Asp's tests.
+The Korg opsix template is from
+[laserbeak/Komplete-Kontrol-MK3-Stuff](https://github.com/laserbeak/Komplete-Kontrol-MK3-Stuff). The UDO Super 6
+template was posted in the Native Instruments forum's
+[template sharing thread](https://community.native-instruments.com/discussion/34278). It shows program change
+buttons that step down and up, and buttons that send one value. It has Unix line endings, as posted. The `.ins`
+test files are copied from Asp's tests.
 
 ## Tests
 
@@ -658,6 +777,18 @@ files are copied from Asp's tests.
 - `.kmt` files: the sample reads correctly and writes back with the same structure and formatting; a new template
   has every key the sample has; empty controls get CCs the instrument doesn't use; a template reads back as it was
   written
+- program changes: the UDO Super 6 sample's program change, trigger and other controls read and write back
+  unchanged; placing program change buttons and knobs; presets-only instruments
+- buttons that step through named values
+- channels and keyboard zones: copying pages for another channel, placing and switching controls on other
+  channels, splitting the keyboard, and controls K-MIDI can't edit being kept as they were
+- the finished templates in `templates/` read and write back byte for byte
+- templates other people made: blank and "CC n" controls, page names, short rows, the keyboard's default colour,
+  and wheels and pedals on channels of their own are written back as they were
+
+`KMidiTests --templates "C:\path\to\folder"` opens every `.kmt` in a folder and its subfolders, writes each
+back, and lists the settings that writing changes: the first five for each file, or all of them with `--all`
+after the folder. Use it with templates other people made to find what K-MIDI doesn't keep.
 
 To check a whole folder of instrument files, such as an Asp checkout's instruments:
 

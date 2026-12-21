@@ -37,6 +37,8 @@ private:
     void onClear();
     void onAddPage();
     void onRemoveEmptyPages();
+    void onCopyPages();
+    void onKeyboard();
     void onClose(wxCloseEvent& event);
     bool onSlotKey(const wxKeyEvent& event);
     bool onParamKey(const wxKeyEvent& event);
@@ -58,6 +60,8 @@ private:
     wxString slotText(long row, int column) const;
     wxString slotParameterText(const kmidi::Slot& slot) const;
     wxString slotSettingsText(kmidi::SlotId id, const kmidi::Slot& slot) const;
+    wxString placesText(kmidi::ParamRef ref) const;  // "Page 1, knob 3; page 4, knob 3 (channel 2)"
+    std::string keyboardText() const;                // the keyboard's zones, as a sentence
     wxString selectedParameterHelp() const;  // the start of F1's help for the lists
     wxString selectedSlotHelp() const;
     void updateState();  // the title's "(changed)" and the Undo and Redo menu items
@@ -73,6 +77,7 @@ private:
     wxTextCtrl* nameText_ = nullptr;
     wxSpinCtrl* channelSpin_ = nullptr;
     wxChoice* colourChoice_ = nullptr;
+    std::vector<std::string> colourNames_;  // the colour each item of colourChoice_ stands for
     TableView* paramTable_ = nullptr;
     TableView* slotTable_ = nullptr;
     std::vector<kmidi::SlotId> slotRows_;

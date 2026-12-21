@@ -5,10 +5,37 @@
 
 namespace kmidi {
 
-const std::vector<std::string> kConfirmedColours = {"Violet", "Fuchsia", "Red", "Mint"};
-const std::vector<std::string> kColours = {"Violet", "Fuchsia", "Red", "Mint", "Orange", "Yellow", "Lime",
-                                           "Green",  "Cyan",    "Turquoise", "Blue", "Plum", "Purple", "Magenta",
-                                           "White"};
+// Every one of these is used in templates posted in the Native Instruments forum, made with Komplete Kontrol
+const std::vector<std::string> kConfirmedColours = {"Violet", "Fuchsia",  "Red",     "Mint",      "Orange",
+                                                    "LightOrange", "WarmYellow", "Yellow", "Lime", "Green",
+                                                    "Cyan",   "Turquoise", "Blue",   "Plum",      "Purple",
+                                                    "Magenta", "White"};
+const std::vector<std::string> kColours = [] {
+    std::vector<std::string> all{""};
+    all.insert(all.end(), kConfirmedColours.begin(), kConfirmedColours.end());
+    all.push_back("Black");
+    return all;
+}();
+
+std::vector<std::string> colourChoices(const std::string& current) {
+    std::vector<std::string> choices = kColours;
+    if (std::find(choices.begin(), choices.end(), current) == choices.end()) choices.push_back(current);
+    return choices;
+}
+
+std::string colourLabel(const std::string& colour) {
+    if (colour.empty()) return "The keyboard's default";
+    std::string label;
+    for (size_t i = 0; i < colour.size(); ++i) {
+        char c = colour[i];
+        if (i > 0 && c >= 'A' && c <= 'Z') {
+            label += ' ';
+            c = static_cast<char>(c - 'A' + 'a');
+        }
+        label += c;
+    }
+    return label;
+}
 
 bool Page::empty() const {
     for (int i = 0; i < kControlsPerRow; ++i)
@@ -21,7 +48,38 @@ std::string describe(SlotId id) {
            std::to_string(id.index + 1);
 }
 
-bool canAssign(const Parameter& parameter) { return parameter.kind == ParamKind::CC; }
+bool canAssign(const Parameter& parameter) {
+    return parameter.kind == ParamKind::CC || parameter.kind == ParamKind::Program;
+}
+
+std::string noteName(int note) {
+    static const char* const names[] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
+    note = std::clamp(note, 0, 127);
+    return names[note % 12] + std::to_string(note / 12 - 2);
+}
+
+namespace {
+
+// For a parameter whose named values each start a band of its range (0 = Off, 43 = 1/2, 85 = On), the smallest
+// step that lands in each band in turn, starting from the first value; 0 if there is none.
+int stepThroughBands(const Parameter& parameter) {
+    std::vector<int> values;
+    for (const auto& [value, name] : parameter.valueNames) values.push_back(value);
+    if (values.size() < 3 || values.front() < 0 || values.back() > 127) return 0;
+    int top = std::clamp(parameter.maximum, values.back(), 127);
+    for (int step = 1; step <= 127; ++step) {
+        bool fits = true;
+        for (size_t k = 1; k < values.size() && fits; ++k) {
+            int value = values.front() + static_cast<int>(k) * step;
+            int end = k + 1 < values.size() ? values[k + 1] : top + 1;
+            fits = value >= values[k] && value < end;
+        }
+        if (fits) return step;
+    }
+    return 0;
+}
+
+}  // namespace
 
 Slot makeSlot(const Parameter& parameter, ControlKind kind) {
     Slot slot;
@@ -29,11 +87,23 @@ Slot makeSlot(const Parameter& parameter, ControlKind kind) {
     slot.label = trim(parameter.name);
     slot.minimum = std::clamp(parameter.minimum, 0, 127);
     slot.maximum = std::clamp(parameter.maximum, slot.minimum, 127);
-    if (kind == ControlKind::Button) {
-        // A switch toggles between its two values; anything else with a few values steps through them
-        int count = slot.maximum - slot.minimum + 1;
-        slot.mode = isToggle(parameter) || count <= 2 || count > 32 ? ButtonMode::Toggle : ButtonMode::Increment;
+    if (kind != ControlKind::Button) return slot;
+    if (parameter.kind == ParamKind::Program) {
+        slot.mode = ButtonMode::Increment;
+        return slot;
     }
+    // Named values (more than two) are stepped through, one press for each
+    if (int step = stepThroughBands(parameter)) {
+        int count = static_cast<int>(parameter.valueNames.size());
+        slot.mode = ButtonMode::Increment;
+        slot.minimum = parameter.valueNames.begin()->first;
+        slot.step = step;
+        slot.maximum = std::min(127, slot.minimum + (count - 1) * step);
+        return slot;
+    }
+    // A switch toggles between its two values; anything else with a few values steps through them
+    int count = slot.maximum - slot.minimum + 1;
+    slot.mode = isToggle(parameter) || count <= 2 || count > 32 ? ButtonMode::Toggle : ButtonMode::Increment;
     return slot;
 }
 
@@ -49,29 +119,52 @@ const Slot& Layout::at(SlotId id) const {
 }
 
 std::optional<SlotId> Layout::find(ParamRef ref) const {
+    std::vector<SlotId> all = findAll(ref);
+    if (all.empty()) return std::nullopt;
+    return all.front();
+}
+
+std::vector<SlotId> Layout::findAll(ParamRef ref) const {
+    std::vector<SlotId> result;
     for (int p = 0; p < static_cast<int>(pages.size()); ++p)
         for (ControlKind kind : {ControlKind::Knob, ControlKind::Button})
             for (int i = 0; i < kControlsPerRow; ++i)
-                if (at({p, kind, i}).param == ref) return SlotId{p, kind, i};
-    return std::nullopt;
+                if (at({p, kind, i}).param == ref) result.push_back(SlotId{p, kind, i});
+    return result;
 }
 
 void Layout::ensurePages(int count) {
     while (static_cast<int>(pages.size()) < count) pages.emplace_back();
 }
 
+void Layout::takeOut(const Parameter& parameter) {
+    if (parameter.kind == ParamKind::Program) return;
+    for (SlotId id : findAll(parameter.ref()))
+        if (at(id).channel == kTemplateChannel) clear(id);
+}
+
 void Layout::assign(SlotId id, const Parameter& parameter) {
-    if (auto existing = find(parameter.ref())) clear(*existing);
+    takeOut(parameter);
     at(id) = makeSlot(parameter, id.kind);
 }
 
 SlotId Layout::assignNext(const Parameter& parameter, ControlKind kind, SlotId from) {
-    if (auto existing = find(parameter.ref())) clear(*existing);
+    takeOut(parameter);
     int n = from.kind == kind ? linear(from) : from.page * kControlsPerRow;
     while (!at(fromLinear(n, kind)).empty()) ++n;  // at() adds pages as needed
     SlotId id = fromLinear(n, kind);
     at(id) = makeSlot(parameter, kind);
     return id;
+}
+
+SlotId Layout::assignProgramButtons(const Parameter& programChange, SlotId from) {
+    SlotId down = assignNext(programChange, ControlKind::Button, from);
+    Slot& downSlot = at(down);
+    downSlot.label = "Program -";
+    downSlot.step = -1;
+    SlotId up = assignNext(programChange, ControlKind::Button, down);
+    at(up).label = "Program +";
+    return up;
 }
 
 void Layout::clear(SlotId id) { at(id) = Slot{}; }
@@ -94,21 +187,28 @@ std::optional<SlotId> Layout::moveToPage(SlotId id, int delta) {
 
 std::optional<SlotId> Layout::switchKind(SlotId id, const Instrument& instrument) {
     const Slot& slot = at(id);
-    if (slot.empty()) return std::nullopt;
+    if (!slot.editable()) return std::nullopt;
     ControlKind other = id.kind == ControlKind::Knob ? ControlKind::Button : ControlKind::Knob;
     std::string label = slot.label;
-    const Parameter* parameter = instrument.find(*slot.param);
-    Parameter fallback;
-    if (!parameter) {
-        fallback.kind = slot.param->kind;
-        fallback.number = slot.param->number;
-        fallback.name = label;
-        parameter = &fallback;
+    int channel = slot.channel;
+    Parameter parameter;
+    if (slot.param->kind == ParamKind::Program) {
+        parameter = programChangeParameter(instrument);
+    } else if (const Parameter* known = instrument.find(*slot.param)) {
+        parameter = *known;
+    } else {
+        parameter.kind = slot.param->kind;
+        parameter.number = slot.param->number;
+        parameter.name = label;
     }
-    Parameter copy = *parameter;
     clear(id);
-    SlotId to = assignNext(copy, other, SlotId{id.page, other, id.index});
-    at(to).label = label;  // keep a label the user has edited
+    // Placed by hand rather than with assignNext, which would take the parameter out of another channel's slot
+    int n = linear(SlotId{id.page, other, id.index});
+    while (!at(fromLinear(n, other)).empty()) ++n;
+    SlotId to = fromLinear(n, other);
+    Slot& moved = at(to) = makeSlot(parameter, other);
+    moved.label = label;  // keep a label the user has edited
+    moved.channel = channel;
     return to;
 }
 
@@ -116,6 +216,39 @@ void Layout::addPage() { pages.emplace_back(); }
 
 void Layout::removeEmptyTrailingPages() {
     while (pages.size() > 1 && pages.back().empty()) pages.pop_back();
+}
+
+int Layout::copyPages(int first, int last, int channel) {
+    int count = static_cast<int>(pages.size());
+    first = std::clamp(first, 0, count - 1);
+    last = std::clamp(last, first, count - 1);
+    int start = count;
+    for (int p = first; p <= last; ++p) {
+        Page page = pages[p];
+        for (int i = 0; i < kControlsPerRow; ++i)
+            for (Slot* slot : {&page.knobs[i], &page.buttons[i]})
+                if (slot->editable())
+                    slot->channel = channel == midiChannel ? kTemplateChannel : channel;
+                else if (slot->empty())
+                    *slot = Slot{};  // a fresh blank, so the copy doesn't send the original blank's CC as well
+        pages.push_back(page);
+    }
+    return start;
+}
+
+void Layout::splitKeyboard(int lowestUpperKey, int lowerChannel, int upperChannel) {
+    KeyZone lower, upper;
+    lower.highestKey = std::clamp(lowestUpperKey, 1, 127) - 1;
+    lower.channel = lowerChannel;
+    upper.highestKey = 127;
+    upper.channel = upperChannel;
+    zones = {lower, upper};
+}
+
+void Layout::wholeKeyboard(int channel) {
+    KeyZone zone;
+    zone.channel = channel;
+    zones = {zone};
 }
 
 Layout autoLayout(const Instrument& instrument) {
@@ -132,15 +265,22 @@ Layout autoLayout(const Instrument& instrument) {
     }
 
     SlotId nextKnob{0, ControlKind::Knob, 0}, nextButton{0, ControlKind::Button, 0};
+    bool anyCc = false;
     for (const Parameter& p : instrument.parameters) {
-        if (!canAssign(p) || isUnassignedName(p.name)) continue;
+        if (p.kind != ParamKind::CC || isUnassignedName(p.name)) continue;
         // Bank select, data entry and RPN/NRPN selection aren't useful on a knob
         if (p.number == 0 || p.number == 32 || p.number == 6 || p.number == 38 || (p.number >= 98 && p.number <= 101))
             continue;
+        anyCc = true;
         if (isToggle(p))
             nextButton = layout.assignNext(p, ControlKind::Button, nextButton);
         else
             nextKnob = layout.assignNext(p, ControlKind::Knob, nextKnob);
+    }
+    if (!anyCc && !instrument.presets.empty()) {
+        Parameter program = programChangeParameter(instrument);
+        layout.assignProgramButtons(program, nextButton);
+        layout.at(layout.assignNext(program, ControlKind::Knob, nextKnob)).label = "Program";
     }
     return layout;
 }

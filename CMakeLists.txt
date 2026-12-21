@@ -54,7 +54,8 @@ target_link_libraries(KMidiTests PRIVATE KMidiCore)
 target_compile_options(KMidiTests PRIVATE ${KMIDI_WARNINGS})
 target_compile_definitions(KMidiTests PRIVATE
     KMIDI_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/tests/data"
-    KMIDI_SAMPLES="${CMAKE_CURRENT_SOURCE_DIR}/samples")
+    KMIDI_SAMPLES="${CMAKE_CURRENT_SOURCE_DIR}/samples"
+    KMIDI_TEMPLATES="${CMAKE_CURRENT_SOURCE_DIR}/templates")
 add_test(NAME core COMMAND KMidiTests WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
 # ---- GUI application ------------------------------------------------------------------
@@ -62,6 +63,7 @@ set(APP_SOURCES
     src/app/App.cpp
     src/app/MainFrame.cpp    src/app/MainFrame.h
     src/app/SlotDialog.cpp   src/app/SlotDialog.h
+    src/app/LayoutDialogs.cpp src/app/LayoutDialogs.h
     src/app/TableView.cpp    src/app/TableView.h
     src/app/ContextHelp.cpp  src/app/ContextHelp.h
     src/app/HelpTexts.cpp

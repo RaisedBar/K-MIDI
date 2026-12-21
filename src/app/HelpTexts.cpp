@@ -13,6 +13,8 @@ const char* const kMainWindow =
     ".reabank file. Its parameters are placed on the knobs and buttons for you.\n"
     "- Rearrange the controls in the template controls list, and place more parameters from the parameters list.\n"
     "- Set the template's name, MIDI channel and colour at the top of the window.\n"
+    "- For an instrument with two parts on different channels, use Layout, Copy pages for another channel, and "
+    "Layout, Keyboard zones to split the keyboard between them.\n"
     "- Save the template with File, Save template (Ctrl+S), then copy or import it into Komplete Kontrol.\n"
     "To change a template you made before, open it with File, Open template (Ctrl+Shift+O). Open its instrument "
     "first if you want to place more of its parameters.\n"
@@ -29,27 +31,32 @@ const char* const kTemplateName =
     "Typing a name counts as one change, so one undo (Ctrl+Z) takes back the whole name.";
 
 const char* const kMidiChannel =
-    "The MIDI channel, 1 to 16, that every knob and button sends on. The keys, wheels, pedals and touch strip of a "
-    "new template are set to it too.\n"
+    "The MIDI channel, 1 to 16, that the knobs and buttons send on, unless a control is set to a channel of its own "
+    "when you edit it. The wheels, pedals and touch strip are set to it too, and so are keyboard zones that use the "
+    "template's channel.\n"
     "Use the Up and Down arrow keys or type a number.";
 
 const char* const kColour =
-    "The template's colour in Komplete Kontrol. It is also given to the keys of a new template. Each button has a "
-    "colour of its own, set when you edit it.";
+    "The template's colour in Komplete Kontrol. It is also given to the keys of a new template. The keyboard's "
+    "default leaves the colour to the keyboard. Each button has a colour of its own, set when you edit it.";
 
 // ---- Parameters ---------------------------------------------------------------------------------
 
 const char* const kParameterGroup =
     "The parameters list and its two buttons place the instrument's parameters on the template's controls.\n"
     "Each parameter goes on the first empty control of that kind starting at the control selected in the template "
-    "controls list, adding a page if there are none left. A parameter that is already placed moves to its new "
-    "control, so each parameter is on one control at most.\n"
-    "Only CCs can be placed: Kontrol S MK3 templates can't send RPNs or NRPNs, so those are listed but can't be "
-    "placed.";
+    "controls list, adding a page if there are none left. A parameter that is already placed on the template's "
+    "channel moves to its new control, so each parameter is on one control at most for each channel. Program change "
+    "can be placed on any number of controls.\n"
+    "Only CCs and program changes can be placed: Kontrol S MK3 templates can't send RPNs or NRPNs, so those are "
+    "listed but can't be placed.";
 
 const char* const kParameters =
-    "The instrument's parameters: CCs, then RPNs, then NRPNs, each in number order. The columns are the name, what "
-    "it sends (such as CC 74), its range or number of named values, and the control it is placed on.\n"
+    "The instrument's parameters: program change first, then CCs, RPNs and NRPNs, each in number order. The columns "
+    "are the name, what it sends (such as CC 74), its range or number of named values, and the controls it is "
+    "placed on.\n"
+    "- Program change: Enter places a pair of buttons that step down and up through the programs, Ctrl+K a knob "
+    "that chooses any program, and Ctrl+Shift+K one button that steps up.\n"
     "- Enter, Ctrl+P or a double click places the selected parameters on knobs, or on buttons for switches.\n"
     "- Ctrl+K places them on knobs, and Ctrl+Shift+K on buttons.\n"
     "- Shift and Ctrl with the arrow keys or Space select several parameters, which are placed one after another.";
@@ -60,8 +67,9 @@ const char* const kPlaceKnob =
 
 const char* const kPlaceButton =
     "Places the parameters selected in the parameters list on buttons (Ctrl+Shift+K), starting at the control "
-    "selected in the template controls list. A button either switches between two values or steps through a range "
-    "each time it is pressed.";
+    "selected in the template controls list. A button switches between two values, steps through a range, sends one "
+    "value, or sends a value while it is held. A parameter with more than two named values steps through them, one "
+    "press for each.";
 
 // ---- Template controls --------------------------------------------------------------------------
 
@@ -95,8 +103,9 @@ const char* const kSwitchKind =
     "for the new kind of control.";
 
 const char* const kEdit =
-    "Opens the selected control's settings (Ctrl+E): its label, the values it sends, how a knob shows its value, and "
-    "what a button does when pressed.";
+    "Opens the selected control's settings (Ctrl+E): its label, its MIDI channel, the values it sends, how a knob "
+    "shows its value, and what a button does when pressed. Controls kept from an opened template that K-MIDI can't "
+    "edit, such as notes, can be moved or cleared but not edited.";
 
 const char* const kClear =
     "Empties the selected control (Delete), so it no longer sends the parameter. You can undo this with Ctrl+Z.";
@@ -115,8 +124,11 @@ const char* const kSlotLabel =
 const char* const kSlotMode =
     "What the button does each time it is pressed:\n"
     "- Toggle between the lowest and highest values: each press switches between the off value and the on value.\n"
-    "- Step through the values: each press sends the next value, from the lowest to the highest, moving by the "
-    "step.";
+    "- Step through the values: each press sends the next value, moving by the step: up from the lowest value, or "
+    "down from the highest when the step is negative.\n"
+    "- Send one value: each press sends the same value, set in Value sent.\n"
+    "- Send the highest value while held: the button sends the highest value when pressed and the lowest when "
+    "released.";
 
 const char* const kSlotMinimumKnob =
     "The value, 0 to 127, the knob sends when turned all the way down. It can't be above the highest value.";
@@ -125,31 +137,77 @@ const char* const kSlotMaximumKnob =
     "The value, 0 to 127, the knob sends when turned all the way up. It can't be below the lowest value.";
 
 const char* const kSlotMinimumButton =
-    "For a toggle, the value, 0 to 127, the button sends when switched off. When stepping, the first value. It can't "
-    "be above the highest value.";
+    "For a toggle, the value, 0 to 127, the button sends when switched off, and for a held button when it is "
+    "released. When stepping, the lowest value. It can't be above the highest value. For a program change, the "
+    "values are program numbers.";
 
 const char* const kSlotMaximumButton =
-    "For a toggle, the value, 0 to 127, the button sends when switched on. When stepping, the last value. It can't "
-    "be below the lowest value.";
+    "For a toggle, the value, 0 to 127, the button sends when switched on, and for a held button while it is held. "
+    "When stepping, the highest value. It can't be below the lowest value.";
 
 const char* const kSlotDisplay =
     "How the keyboard shows the knob's value: as a whole number (such as 64), or as a percentage of its range.";
 
 const char* const kSlotStep =
-    "How far each press moves through the values, 1 to 127. Only available when the button steps through the "
-    "values.";
+    "How far each press moves through the values: 1 to 127 to go up, or -1 to -127 to go down (a program change "
+    "button that steps to the previous program has a step of -1). It can't be 0. Only available when the button "
+    "steps through the values.";
 
 const char* const kSlotWrap =
     "When stepping, whether a press after the highest value goes back to the lowest. Without it, the button stays at "
     "the highest value. Only available when the button steps through the values.";
 
 const char* const kSlotColour =
-    "The button's colour on the keyboard. Violet, Fuchsia, Red and Mint have been checked in Komplete Kontrol; the "
-    "others should work but haven't been tried.";
+    "The button's colour on the keyboard. Every colour offered is used in templates made with Komplete Kontrol. "
+    "The keyboard's default leaves the colour to the keyboard; Black seems to leave the button unlit.";
+
+const char* const kSlotChannel =
+    "The MIDI channel the control sends on: the template's channel, set at the top of the main window, or a channel "
+    "of its own. Give a control its own channel to reach a second part of an instrument, such as the other layer of "
+    "a two-part synth.";
+
+const char* const kSlotValue =
+    "The value, 0 to 127, the button sends each time it is pressed, when it is set to send one value. For a program "
+    "change, the program number.";
 
 const char* const kSlotOk = "Keeps the changes and closes the dialog. The changes can be undone with Ctrl+Z.";
 
 const char* const kSlotCancel = "Closes the dialog without changing the control. Escape does the same.";
+
+// ---- Layout dialogs -----------------------------------------------------------------------------
+
+const char* const kCopyPagesDialog =
+    "Adds copies of some of the template's pages after the last page, with every control set to send on another "
+    "MIDI channel. Use it for an instrument with two parts on two channels: lay out the controls for one part, then "
+    "copy those pages for the other part's channel. Labels are copied as they are, so you may want to edit them to "
+    "say which part each control is for.";
+
+const char* const kCopyFirst = "The first page to copy, counting from 1.";
+
+const char* const kCopyLast = "The last page to copy. It can't be before the first page.";
+
+const char* const kCopyChannel =
+    "The MIDI channel, 1 to 16, the copied controls send on. It starts at the channel after the template's.";
+
+const char* const kKeyboardDialog =
+    "Sets which MIDI channel the keys play on: one channel for the whole keyboard, or a split, where the keys below "
+    "a split point play on one channel and the rest on another. A Kontrol S MK3 template can't play two channels "
+    "from the same key, so to layer two sounds use the instrument's own layer or dual mode.";
+
+const char* const kKeyboardMode =
+    "One zone for the whole keyboard, or a split into a lower and an upper zone, each on its own channel.";
+
+const char* const kKeyboardWholeChannel =
+    "The channel the whole keyboard plays on: the template's channel, or another one. Only available when the "
+    "keyboard is one zone.";
+
+const char* const kKeyboardSplitKey =
+    "The first key of the upper zone. The keys below it are the lower zone. Notes are named as Komplete Kontrol "
+    "names them, with middle C, note 60, as C3. Only available when the keyboard is split.";
+
+const char* const kKeyboardLowerChannel = "The channel the lower zone plays on. Only available when the keyboard is split.";
+
+const char* const kKeyboardUpperChannel = "The channel the upper zone plays on. Only available when the keyboard is split.";
 
 // ---- Keyboard shortcuts (Shift+F1) --------------------------------------------------------------
 

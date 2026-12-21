@@ -1,0 +1,3951 @@
+{
+    "color": "Violet",
+    "hide_template_name": false,
+    "keyboard_assignments": [
+        {
+            "color": "Violet",
+            "disable": false,
+            "midi_channel": 0,
+            "priority": "plugin",
+            "semitones_transpose": 0,
+            "upper_key": 127,
+            "velocity_curve": null
+        }
+    ],
+    "pages": [
+        {
+            "buttons": [
+                {
+                    "color": "Violet",
+                    "custom_label": true,
+                    "label": "Perf -",
+                    "mapping": {
+                        "assignment": {
+                            "program_change": {
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 63,
+                                "min": 0,
+                                "step": -1,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Violet",
+                    "custom_label": true,
+                    "label": "Perf +",
+                    "mapping": {
+                        "assignment": {
+                            "program_change": {
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 63,
+                                "min": 0,
+                                "step": 1,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Violet",
+                    "custom_label": true,
+                    "label": "Mod Layer",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 104,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 86,
+                                "min": 0,
+                                "step": 43,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Violet",
+                    "custom_label": true,
+                    "label": "Perf Dest",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 61,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 86,
+                                "min": 0,
+                                "step": 43,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Violet",
+                    "custom_label": true,
+                    "label": "Porta Layer",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 65,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 86,
+                                "min": 0,
+                                "step": 43,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Violet",
+                    "custom_label": true,
+                    "label": "Octave",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 67,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 104,
+                                "min": 0,
+                                "step": 26,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Violet",
+                    "custom_label": true,
+                    "label": "LFO2 Wave",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 105,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 110,
+                                "min": 0,
+                                "step": 22,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Violet",
+                    "custom_label": true,
+                    "label": "LFO2 Trig",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 60,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 86,
+                                "min": 0,
+                                "step": 43,
+                                "wrap": true
+                            }
+                        }
+                    }
+                }
+            ],
+            "knobs": [
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "Tempo",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 3,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "Porta",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 5,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "Low Detune",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 108,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "Perf Detune",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 111,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "LFO2 Rate",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 62,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "LFO2 Delay",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 63,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "LFO2 RtMod",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 110,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "LFO2 DDS",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 70,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "buttons": [
+                {
+                    "color": "Mint",
+                    "custom_label": false,
+                    "label": "CC 15",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 15,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": false,
+                    "label": "CC 102",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 102,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": false,
+                    "label": "CC 103",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 103,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": false,
+                    "label": "CC 112",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 112,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": false,
+                    "label": "CC 113",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 113,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": false,
+                    "label": "CC 115",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 115,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": false,
+                    "label": "CC 117",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 117,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": false,
+                    "label": "CC 119",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 119,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                }
+            ],
+            "knobs": [
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "LFO2 VCF",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 75,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "LFO2 VCA",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 42,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "Bend DDS",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 76,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "Bend VCF",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 77,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "Perf",
+                    "mapping": {
+                        "assignment": {
+                            "program_change": {
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 63,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": false,
+                    "display_mode": "unipolar_int",
+                    "label": "CC 114",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 114,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": false,
+                    "display_mode": "unipolar_int",
+                    "label": "CC 116",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 116,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": false,
+                    "display_mode": "unipolar_int",
+                    "label": "CC 118",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 118,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "buttons": [
+                {
+                    "color": "Red",
+                    "custom_label": true,
+                    "label": "U DDS1 Wave",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 29,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 110,
+                                "min": 0,
+                                "step": 22,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Red",
+                    "custom_label": true,
+                    "label": "U DDS1 Range",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 30,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 110,
+                                "min": 0,
+                                "step": 22,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Red",
+                    "custom_label": true,
+                    "label": "U Super",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 24,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 86,
+                                "min": 0,
+                                "step": 43,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Red",
+                    "custom_label": true,
+                    "label": "U PWM Src",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 27,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 86,
+                                "min": 0,
+                                "step": 43,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Red",
+                    "custom_label": true,
+                    "label": "U DDS2 Wave",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 31,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 110,
+                                "min": 0,
+                                "step": 22,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Red",
+                    "custom_label": true,
+                    "label": "U DDS2 Range",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 106,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 110,
+                                "min": 0,
+                                "step": 22,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Red",
+                    "custom_label": true,
+                    "label": "U DDS2 Mode",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 36,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 86,
+                                "min": 0,
+                                "step": 43,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Red",
+                    "custom_label": true,
+                    "label": "U DDS Mod To",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 23,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 86,
+                                "min": 0,
+                                "step": 43,
+                                "wrap": true
+                            }
+                        }
+                    }
+                }
+            ],
+            "knobs": [
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "U PW/Detune",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 25,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "U PWM",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 26,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "U Cross Mod",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 28,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "U DDS2 Tune",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 35,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "U Osc Mix",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 37,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "U Drift",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 94,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "U DDS LFO1",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 21,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "U DDS Env1",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 22,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "buttons": [
+                {
+                    "color": "Red",
+                    "custom_label": true,
+                    "label": "U Drive",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 41,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 86,
+                                "min": 0,
+                                "step": 43,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Red",
+                    "custom_label": true,
+                    "label": "U VCF Keytrk",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 43,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 86,
+                                "min": 0,
+                                "step": 43,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Red",
+                    "custom_label": true,
+                    "label": "U VCF EnvSrc",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 44,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 86,
+                                "min": 0,
+                                "step": 43,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Red",
+                    "custom_label": true,
+                    "label": "U VCA EnvMd",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 49,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 86,
+                                "min": 0,
+                                "step": 43,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Red",
+                    "custom_label": true,
+                    "label": "U VCA Dyn",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 48,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 86,
+                                "min": 0,
+                                "step": 43,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Red",
+                    "custom_label": true,
+                    "label": "U Binaural",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 80,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Red",
+                    "custom_label": true,
+                    "label": "U Voice Mode",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 78,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 96,
+                                "min": 0,
+                                "step": 32,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Red",
+                    "custom_label": true,
+                    "label": "U Unison",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 79,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 4,
+                                "min": 1,
+                                "step": 1,
+                                "wrap": true
+                            }
+                        }
+                    }
+                }
+            ],
+            "knobs": [
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "U Cutoff",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 74,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "U Reso",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 71,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "U VCF Env",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 45,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "U VCF LFO1",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 46,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "U VCF DDS2",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 47,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "U HPF",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 95,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "U VCA LFO1",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 92,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "U VCA DDS2",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 109,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "buttons": [
+                {
+                    "color": "Red",
+                    "custom_label": true,
+                    "label": "U E1 Mode",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 50,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 86,
+                                "min": 0,
+                                "step": 43,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Red",
+                    "custom_label": true,
+                    "label": "U E1 Keytrk",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 51,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 86,
+                                "min": 0,
+                                "step": 43,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Red",
+                    "custom_label": true,
+                    "label": "U LFO1 Wave",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 16,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 110,
+                                "min": 0,
+                                "step": 22,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Red",
+                    "custom_label": true,
+                    "label": "U LFO1 Mode",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 20,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 86,
+                                "min": 0,
+                                "step": 43,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Red",
+                    "custom_label": true,
+                    "label": "U Chorus",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 93,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 96,
+                                "min": 0,
+                                "step": 32,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Red",
+                    "custom_label": true,
+                    "label": "U Dly Freeze",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 69,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Red",
+                    "custom_label": true,
+                    "label": "U Manual",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 59,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "trigger": {
+                                "value": 64
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": false,
+                    "label": "CC 88",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 88,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                }
+            ],
+            "knobs": [
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "U E1 Attack",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 53,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "U E1 Decay",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 54,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "U E1 Sustain",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 55,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "U E1 Release",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 56,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "U E2 Attack",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 73,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "U E2 Decay",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 57,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "U E2 Sustain",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 58,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "U E2 Release",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 72,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "buttons": [
+                {
+                    "color": "Red",
+                    "custom_label": true,
+                    "label": "U Arp On",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 86,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Red",
+                    "custom_label": true,
+                    "label": "U Arp Mode",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 85,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 104,
+                                "min": 0,
+                                "step": 26,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Red",
+                    "custom_label": true,
+                    "label": "U Arp Range",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 82,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 96,
+                                "min": 0,
+                                "step": 32,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Red",
+                    "custom_label": true,
+                    "label": "U Clock Div",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 107,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 112,
+                                "min": 0,
+                                "step": 16,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Red",
+                    "custom_label": true,
+                    "label": "U Swing",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 83,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 104,
+                                "min": 0,
+                                "step": 26,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Red",
+                    "custom_label": true,
+                    "label": "U Arp Hold",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 87,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Red",
+                    "custom_label": true,
+                    "label": "U Clock Sync",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 81,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Red",
+                    "custom_label": true,
+                    "label": "U Ext Clock",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 84,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                }
+            ],
+            "knobs": [
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "U LFO1 Rate",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 17,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "U LFO1 Delay",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 18,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "U LFO1 Phase",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 19,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "U Mod Amount",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 9,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "U E1 AttHold",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 52,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "U E1 DecHold",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 32,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "U E2 DecHold",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 33,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "U Seq Load",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 14,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 15,
+                                "min": 0
+                            }
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "buttons": [
+                {
+                    "color": "Mint",
+                    "custom_label": false,
+                    "label": "CC 89",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 89,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": false,
+                    "label": "CC 90",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 90,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": false,
+                    "label": "CC 15",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 15,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": false,
+                    "label": "CC 102",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 102,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": false,
+                    "label": "CC 103",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 103,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": false,
+                    "label": "CC 113",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 113,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": false,
+                    "label": "CC 115",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 115,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": false,
+                    "label": "CC 117",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 117,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                }
+            ],
+            "knobs": [
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "U Dly Send",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 91,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "U Dly Time",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 12,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "U Dly Fdbk",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 13,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "U VCA Level",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 7,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "U Pan",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 10,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": false,
+                    "display_mode": "unipolar_int",
+                    "label": "CC 112",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 112,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": false,
+                    "display_mode": "unipolar_int",
+                    "label": "CC 114",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 114,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": false,
+                    "display_mode": "unipolar_int",
+                    "label": "CC 116",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 116,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "buttons": [
+                {
+                    "color": "Mint",
+                    "custom_label": true,
+                    "label": "L DDS1 Wave",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 29,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 110,
+                                "min": 0,
+                                "step": 22,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": true,
+                    "label": "L DDS1 Range",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 30,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 110,
+                                "min": 0,
+                                "step": 22,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": true,
+                    "label": "L Super",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 24,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 86,
+                                "min": 0,
+                                "step": 43,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": true,
+                    "label": "L PWM Src",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 27,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 86,
+                                "min": 0,
+                                "step": 43,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": true,
+                    "label": "L DDS2 Wave",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 31,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 110,
+                                "min": 0,
+                                "step": 22,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": true,
+                    "label": "L DDS2 Range",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 106,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 110,
+                                "min": 0,
+                                "step": 22,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": true,
+                    "label": "L DDS2 Mode",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 36,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 86,
+                                "min": 0,
+                                "step": 43,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": true,
+                    "label": "L DDS Mod To",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 23,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 86,
+                                "min": 0,
+                                "step": 43,
+                                "wrap": true
+                            }
+                        }
+                    }
+                }
+            ],
+            "knobs": [
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "L PW/Detune",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 25,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "L PWM",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 26,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "L Cross Mod",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 28,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "L DDS2 Tune",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 35,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "L Osc Mix",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 37,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "L Drift",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 94,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "L DDS LFO1",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 21,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "L DDS Env1",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 22,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "buttons": [
+                {
+                    "color": "Mint",
+                    "custom_label": true,
+                    "label": "L Drive",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 41,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 86,
+                                "min": 0,
+                                "step": 43,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": true,
+                    "label": "L VCF Keytrk",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 43,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 86,
+                                "min": 0,
+                                "step": 43,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": true,
+                    "label": "L VCF EnvSrc",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 44,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 86,
+                                "min": 0,
+                                "step": 43,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": true,
+                    "label": "L VCA EnvMd",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 49,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 86,
+                                "min": 0,
+                                "step": 43,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": true,
+                    "label": "L VCA Dyn",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 48,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 86,
+                                "min": 0,
+                                "step": 43,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": true,
+                    "label": "L Binaural",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 80,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": true,
+                    "label": "L Voice Mode",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 78,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 96,
+                                "min": 0,
+                                "step": 32,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": true,
+                    "label": "L Unison",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 79,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 4,
+                                "min": 1,
+                                "step": 1,
+                                "wrap": true
+                            }
+                        }
+                    }
+                }
+            ],
+            "knobs": [
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "L Cutoff",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 74,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "L Reso",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 71,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "L VCF Env",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 45,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "L VCF LFO1",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 46,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "L VCF DDS2",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 47,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "L HPF",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 95,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "L VCA LFO1",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 92,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "L VCA DDS2",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 109,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "buttons": [
+                {
+                    "color": "Mint",
+                    "custom_label": true,
+                    "label": "L E1 Mode",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 50,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 86,
+                                "min": 0,
+                                "step": 43,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": true,
+                    "label": "L E1 Keytrk",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 51,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 86,
+                                "min": 0,
+                                "step": 43,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": true,
+                    "label": "L LFO1 Wave",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 16,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 110,
+                                "min": 0,
+                                "step": 22,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": true,
+                    "label": "L LFO1 Mode",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 20,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 86,
+                                "min": 0,
+                                "step": 43,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": true,
+                    "label": "L Chorus",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 93,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 96,
+                                "min": 0,
+                                "step": 32,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": true,
+                    "label": "L Dly Freeze",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 69,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": true,
+                    "label": "L Manual",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 59,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "trigger": {
+                                "value": 64
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": false,
+                    "label": "CC 118",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 118,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                }
+            ],
+            "knobs": [
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "L E1 Attack",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 53,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "L E1 Decay",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 54,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "L E1 Sustain",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 55,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "L E1 Release",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 56,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "L E2 Attack",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 73,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "L E2 Decay",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 57,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "L E2 Sustain",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 58,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "L E2 Release",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 72,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "buttons": [
+                {
+                    "color": "Mint",
+                    "custom_label": true,
+                    "label": "L Arp On",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 86,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": true,
+                    "label": "L Arp Mode",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 85,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 104,
+                                "min": 0,
+                                "step": 26,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": true,
+                    "label": "L Arp Range",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 82,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 96,
+                                "min": 0,
+                                "step": 32,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": true,
+                    "label": "L Clock Div",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 107,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 112,
+                                "min": 0,
+                                "step": 16,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": true,
+                    "label": "L Swing",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 83,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 104,
+                                "min": 0,
+                                "step": 26,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": true,
+                    "label": "L Arp Hold",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 87,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": true,
+                    "label": "L Clock Sync",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 81,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": true,
+                    "label": "L Ext Clock",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 84,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                }
+            ],
+            "knobs": [
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "L LFO1 Rate",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 17,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "L LFO1 Delay",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 18,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "L LFO1 Phase",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 19,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "L Mod Amount",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 9,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "L E1 AttHold",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 52,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "L E1 DecHold",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 32,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "L E2 DecHold",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 33,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "L Seq Load",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 14,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 15,
+                                "min": 0
+                            }
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "buttons": [
+                {
+                    "color": "Mint",
+                    "custom_label": false,
+                    "label": "CC 119",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 119,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": false,
+                    "label": "CC 88",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 88,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": false,
+                    "label": "CC 89",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 89,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": false,
+                    "label": "CC 90",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 90,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": false,
+                    "label": "CC 15",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 15,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": false,
+                    "label": "CC 103",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 103,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": false,
+                    "label": "CC 113",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 113,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": false,
+                    "label": "CC 115",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 115,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                }
+            ],
+            "knobs": [
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "L Dly Send",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 91,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "L Dly Time",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 12,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "L Dly Fdbk",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 13,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "L VCA Level",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 7,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "L Pan",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 10,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": false,
+                    "display_mode": "unipolar_int",
+                    "label": "CC 102",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 102,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": false,
+                    "display_mode": "unipolar_int",
+                    "label": "CC 112",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 112,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": false,
+                    "display_mode": "unipolar_int",
+                    "label": "CC 114",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 114,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                }
+            ]
+        }
+    ],
+    "pedal_assignments": {
+        "PedalAssign1": null,
+        "PedalAssign2": null,
+        "PedalExpression": {
+            "pedal_continuous_configuration": {
+                "configuration": {
+                    "invert": false,
+                    "swap_tip_ring": false
+                },
+                "mapping": {
+                    "assignment": {
+                        "cc": {
+                            "midi_cc_number": 11,
+                            "midi_channel": 0
+                        }
+                    },
+                    "behaviour": {
+                        "range": {
+                            "max": 127,
+                            "min": 0
+                        }
+                    }
+                }
+            }
+        },
+        "PedalSustain": {
+            "pedal_switch_configuration": {
+                "configuration": {
+                    "invert": false
+                },
+                "mapping_ring": {
+                    "assignment": {
+                        "cc": {
+                            "midi_cc_number": 65,
+                            "midi_channel": 0
+                        }
+                    },
+                    "behaviour": {
+                        "gate": {
+                            "off": 0,
+                            "on": 127
+                        }
+                    }
+                },
+                "mapping_tip": {
+                    "assignment": {
+                        "cc": {
+                            "midi_cc_number": 64,
+                            "midi_channel": 0
+                        }
+                    },
+                    "behaviour": {
+                        "gate": {
+                            "off": 0,
+                            "on": 127
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "template_name": "UDO Super Gemini",
+    "touchstrip_assignments": {
+        "TouchStrip": {
+            "assignment": {
+                "cc": {
+                    "midi_cc_number": 5,
+                    "midi_channel": 0
+                }
+            },
+            "behaviour": {
+                "range": {
+                    "max": 127,
+                    "min": 0
+                }
+            }
+        }
+    },
+    "wheel_assignments": {
+        "Modulation": {
+            "assignment": {
+                "cc": {
+                    "midi_cc_number": 1,
+                    "midi_channel": 0
+                }
+            },
+            "behaviour": {
+                "range": {
+                    "max": 127,
+                    "min": 0
+                }
+            }
+        },
+        "Pitchbend": {
+            "assignment": {
+                "pitch_bend": {
+                    "midi_channel": 0
+                }
+            },
+            "behaviour": {
+                "range": {
+                    "max": 16383,
+                    "min": 0
+                }
+            }
+        }
+    }
+}

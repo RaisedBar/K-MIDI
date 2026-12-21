@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
+#include <map>
+#include <optional>
 #include <set>
 #include <stdexcept>
 
@@ -18,15 +20,14 @@ json ccAssignment(int cc, int channel) {
     return {{"cc", {{"midi_cc_number", cc}, {"midi_channel", channel}}}};
 }
 
+json programAssignment(int channel) { return {{"program_change", {{"midi_channel", channel}}}}; }
+
 // The parts of a template that this tool doesn't edit, as Komplete Kontrol sets them in a new template
 json defaultTemplate() {
     return json::parse(R"({
         "color": "Violet",
         "hide_template_name": false,
-        "keyboard_assignments": [
-            {"color": "Violet", "disable": false, "midi_channel": 0, "priority": "plugin",
-             "semitones_transpose": 0, "upper_key": 127, "velocity_curve": null}
-        ],
+        "keyboard_assignments": [],
         "pages": [],
         "pedal_assignments": {
             "PedalAssign1": null,
@@ -56,25 +57,54 @@ json defaultTemplate() {
     })");
 }
 
-// Sets every "midi_channel" in the template to the channel, so the keys, wheels and pedals follow it
-void setChannels(json& node, int channel) {
+// A keyboard zone as Komplete Kontrol writes one in a new template
+json defaultZone() {
+    return json::parse(R"({"color": "Violet", "disable": false, "midi_channel": 0, "priority": "plugin",
+                           "semitones_transpose": 0, "upper_key": 127, "velocity_curve": null})");
+}
+
+// Changes every "midi_channel" under the node that is 'from' to 'to'
+void setChannels(json& node, int from, int to) {
     if (node.is_object()) {
         for (auto& [key, value] : node.items()) {
-            if (key == "midi_channel" && value.is_number_integer())
-                value = channel;
-            else
-                setChannels(value, channel);
+            if (key == "midi_channel" && value.is_number_integer()) {
+                if (value.get<int>() == from) value = to;
+            } else {
+                setChannels(value, from, to);
+            }
         }
     } else if (node.is_array()) {
-        for (json& value : node) setChannels(value, channel);
+        for (json& value : node) setChannels(value, from, to);
     }
+}
+
+// The CC a control sends, or -1 if it doesn't send a CC
+int controlCc(const json& control) {
+    if (!control.is_object() || !control.contains("mapping") || !control["mapping"].is_object()) return -1;
+    const json& assignment = control["mapping"].value("assignment", json::object());
+    if (!assignment.is_object() || !assignment.contains("cc") || !assignment["cc"].is_object()) return -1;
+    return assignment["cc"].value("midi_cc_number", -1);
+}
+
+// A blank slot's JSON to write back on the channel, or nothing if it should be made afresh: it wasn't read from
+// a template, or a placed parameter now sends its CC on that channel
+std::optional<json> keptBlank(const Slot& slot, int channel, const std::set<std::pair<int, int>>& placed) {
+    if (slot.blank.empty()) return std::nullopt;
+    json blank = json::parse(slot.blank, nullptr, false);
+    if (blank.is_discarded()) return std::nullopt;
+    if (blank.is_null()) return blank;
+    int cc = controlCc(blank);
+    if (!slot.blankShared && placed.count({channel, cc})) return std::nullopt;
+    json& settings = blank["mapping"]["assignment"]["cc"];
+    if (settings.contains("midi_channel")) settings["midi_channel"] = channel;
+    return blank;
 }
 
 // Hands out CCs for empty slots: MIDI's undefined CCs that the instrument and layout don't use
 class SpareCcs {
 public:
-    SpareCcs(const Layout& layout, const Instrument& instrument) {
-        std::set<int> used;
+    SpareCcs(const Layout& layout, const Instrument& instrument, const std::set<int>& alsoUsed) {
+        std::set<int> used = alsoUsed;
         for (const Parameter& p : instrument.parameters)
             if (p.kind == ParamKind::CC) used.insert(p.number);
         for (const Page& page : layout.pages)
@@ -98,66 +128,123 @@ private:
     size_t next_ = 0;
 };
 
+json assignmentJson(const Slot& slot, int cc, int channel) {
+    if (slot.param && slot.param->kind == ParamKind::Program) return programAssignment(channel);
+    return ccAssignment(cc, channel);
+}
+
 json knobJson(const Slot& slot, int cc, int channel, bool custom) {
+    std::string display = !slot.otherDisplay.empty() ? slot.otherDisplay
+                          : slot.display == KnobDisplay::Percent ? "unipolar_percent"
+                                                                 : "unipolar_int";
     return {{"custom_label", custom},
-            {"display_mode", slot.display == KnobDisplay::Percent ? "unipolar_percent" : "unipolar_int"},
+            {"display_mode", display},
             {"label", slot.label},
             {"mapping",
-             {{"assignment", ccAssignment(cc, channel)},
+             {{"assignment", assignmentJson(slot, cc, channel)},
               {"behaviour", {{"absolute", {{"max", slot.maximum}, {"min", slot.minimum}}}}}}}};
 }
 
 json buttonJson(const Slot& slot, int cc, int channel, bool custom) {
     json behaviour;
-    if (slot.mode == ButtonMode::Increment)
-        behaviour["increment"] = {{"max", slot.maximum}, {"min", slot.minimum}, {"step", slot.step}, {"wrap", slot.wrap}};
-    else
-        behaviour["toggle"] = {{"off", slot.minimum}, {"on", slot.maximum}};
+    switch (slot.mode) {
+        case ButtonMode::Increment:
+            behaviour["increment"] = {{"max", slot.maximum}, {"min", slot.minimum}, {"step", slot.step},
+                                      {"wrap", slot.wrap}};
+            break;
+        case ButtonMode::Trigger: behaviour["trigger"] = {{"value", slot.maximum}}; break;
+        case ButtonMode::Gate: behaviour["gate"] = {{"off", slot.minimum}, {"on", slot.maximum}}; break;
+        case ButtonMode::Toggle: behaviour["toggle"] = {{"off", slot.minimum}, {"on", slot.maximum}}; break;
+    }
     return {{"color", slot.colour},
             {"custom_label", custom},
             {"label", slot.label},
-            {"mapping", {{"assignment", ccAssignment(cc, channel)}, {"behaviour", behaviour}}}};
+            {"mapping", {{"assignment", assignmentJson(slot, cc, channel)}, {"behaviour", behaviour}}}};
 }
 
 std::filesystem::path toPath(const std::string& utf8) {
     return std::filesystem::path(std::u8string(utf8.begin(), utf8.end()));
 }
 
-// Reads one knob or button into a slot
-Slot readSlot(const json& control, ControlKind kind) {
+// The channel a control's assignment sends on, or -1 if it has none
+int assignmentChannel(const json& control) {
+    if (!control.is_object() || !control.contains("mapping") || !control["mapping"].is_object()) return -1;
+    const json& assignment = control["mapping"].value("assignment", json::object());
+    if (!assignment.is_object()) return -1;
+    for (auto& [kind, settings] : assignment.items())
+        if (settings.is_object() && settings.contains("midi_channel") && settings["midi_channel"].is_number_integer())
+            return settings["midi_channel"];
+    return -1;
+}
+
+// Reads one knob or button into a slot. Controls K-MIDI can't represent are kept as their JSON.
+Slot readSlot(const json& control, ControlKind kind, int templateChannel) {
     Slot slot;
-    if (!control.is_object()) return slot;
-    const json* mapping = control.contains("mapping") ? &control["mapping"] : nullptr;
-    if (!mapping || !mapping->is_object()) return slot;
+    if (control.is_null()) {
+        slot.blank = "null";
+        return slot;
+    }
+    const json* mapping = control.is_object() && control.contains("mapping") ? &control["mapping"] : nullptr;
+    if (!mapping || !mapping->is_object()) {
+        slot.kept = control.dump();
+        return slot;
+    }
     const json& assignment = mapping->value("assignment", json::object());
     const json& behaviour = mapping->value("behaviour", json::object());
-
     std::string label = control.value("label", std::string());
     bool custom = control.value("custom_label", true);
-    if (!custom || !assignment.contains("cc")) return slot;  // Komplete Kontrol's own "CC n" control, or not a CC
 
-    slot.param = ParamRef{ParamKind::CC, assignment["cc"].value("midi_cc_number", 0)};
+    auto keep = [&] {
+        Slot kept;
+        kept.label = label;
+        kept.kept = control.dump();
+        return kept;
+    };
+    bool isCc = assignment.contains("cc"), isProgram = assignment.contains("program_change");
+    if (!isCc && !isProgram) return keep();  // a note, say
+    int channel = assignmentChannel(control);
+    if (channel > 15 || (isCc && (controlCc(control) < 0 || controlCc(control) > 127)))
+        return keep();  // CC 128 on channel 17, which some templates use for a control that sends nothing
+    std::string behaviourName = behaviour.is_object() && !behaviour.empty() ? behaviour.begin().key() : "";
+    if (kind == ControlKind::Knob ? behaviourName != "absolute"
+                                  : behaviourName != "toggle" && behaviourName != "increment" &&
+                                        behaviourName != "trigger" && behaviourName != "gate")
+        return keep();  // relative, say
+
+    int cc = isCc ? assignment["cc"].value("midi_cc_number", 0) : 0;
+    slot.channel = channel < 0 || channel == templateChannel ? kTemplateChannel : channel;
+    // Komplete Kontrol's own unnamed control, "CC n", is read as empty, keeping it to write back
+    if (isCc && !custom && label == "CC " + std::to_string(cc)) {
+        slot.blank = control.dump();
+        return slot;
+    }
+
+    slot.param = isCc ? ParamRef{ParamKind::CC, cc} : ParamRef{ParamKind::Program, 0};
     slot.label = label;
+    slot.customLabel = custom;
+    const json& settings = behaviour[behaviourName];
     if (kind == ControlKind::Knob) {
-        slot.display = control.value("display_mode", std::string()) == "unipolar_percent" ? KnobDisplay::Percent
-                                                                                         : KnobDisplay::Integer;
-        const json& absolute = behaviour.value("absolute", json::object());
-        slot.minimum = absolute.value("min", 0);
-        slot.maximum = absolute.value("max", 127);
+        std::string display = control.value("display_mode", std::string());
+        slot.display = display == "unipolar_percent" ? KnobDisplay::Percent : KnobDisplay::Integer;
+        if (display != "unipolar_percent" && display != "unipolar_int") slot.otherDisplay = display;
+        slot.minimum = settings.value("min", 0);
+        slot.maximum = settings.value("max", 127);
     } else {
         slot.colour = control.value("color", std::string("Mint"));
-        if (behaviour.contains("increment")) {
-            const json& increment = behaviour["increment"];
+        if (behaviourName == "increment") {
             slot.mode = ButtonMode::Increment;
-            slot.minimum = increment.value("min", 0);
-            slot.maximum = increment.value("max", 127);
-            slot.step = increment.value("step", 1);
-            slot.wrap = increment.value("wrap", true);
+            slot.minimum = settings.value("min", 0);
+            slot.maximum = settings.value("max", 127);
+            slot.step = settings.value("step", 1);
+            slot.wrap = settings.value("wrap", true);
+        } else if (behaviourName == "trigger") {
+            slot.mode = ButtonMode::Trigger;
+            slot.minimum = 0;
+            slot.maximum = settings.value("value", 127);
         } else {
-            const json& toggle = behaviour.value("toggle", json::object());
-            slot.mode = ButtonMode::Toggle;
-            slot.minimum = toggle.value("off", 0);
-            slot.maximum = toggle.value("on", 127);
+            slot.mode = behaviourName == "gate" ? ButtonMode::Gate : ButtonMode::Toggle;
+            slot.minimum = settings.value("off", 0);
+            slot.maximum = settings.value("on", 127);
         }
     }
     return slot;
@@ -168,21 +255,78 @@ Slot readSlot(const json& control, ControlKind kind) {
 std::string writeKmt(const Layout& layout, const Instrument& instrument, std::vector<std::string>* warnings) {
     json doc = layout.kmtBase.empty() ? defaultTemplate() : json::parse(layout.kmtBase);
     int channel = std::clamp(layout.midiChannel, 0, 15);
-    setChannels(doc, channel);
+    // The wheels, pedals and touch strip on the template's channel follow it; those on other channels keep theirs
+    for (const char* key : {"pedal_assignments", "touchstrip_assignments", "wheel_assignments"})
+        if (doc.contains(key) && channel != layout.kmtBaseChannel)
+            setChannels(doc[key], layout.kmtBaseChannel, channel);
     doc["template_name"] = layout.name;
     doc["color"] = layout.colour;
 
-    SpareCcs spare(layout, instrument);
+    json zones = json::array();
+    std::vector<KeyZone> keyZones = layout.zones.empty() ? std::vector<KeyZone>{KeyZone{}} : layout.zones;
+    for (const KeyZone& zone : keyZones) {
+        json z = defaultZone();
+        if (!zone.base.empty()) {
+            json base = json::parse(zone.base, nullptr, false);
+            if (base.is_object()) z = base;
+        }
+        if (!zone.colour.empty())
+            z["color"] = zone.colour;
+        else if (zone.base.empty())
+            z["color"] = layout.colour;
+        z["disable"] = zone.disabled;
+        z["midi_channel"] = std::clamp(layout.channelOf(zone.channel), 0, 15);
+        z["semitones_transpose"] = zone.transpose;
+        z["upper_key"] = std::clamp(zone.highestKey, 0, 127);
+        zones.push_back(z);
+    }
+    doc["keyboard_assignments"] = zones;
+
+    // The CCs placed parameters send, by channel, and the CCs of blank slots kept from the template that don't
+    // clash with them, so that new blank slots get other CCs
+    std::set<std::pair<int, int>> placed;
+    for (const Page& page : layout.pages)
+        for (int i = 0; i < kControlsPerRow; ++i)
+            for (const Slot* slot : {&page.knobs[i], &page.buttons[i]})
+                if (slot->param && slot->param->kind == ParamKind::CC)
+                    placed.insert({std::clamp(layout.channelOf(slot->channel), 0, 15), slot->param->number});
+    std::set<int> blankCcs;
+    for (const Page& page : layout.pages)
+        for (int i = 0; i < kControlsPerRow; ++i)
+            for (const Slot* slot : {&page.knobs[i], &page.buttons[i]})
+                if (slot->empty())
+                    if (auto blank = keptBlank(*slot, std::clamp(layout.channelOf(slot->channel), 0, 15), placed))
+                        if (int cc = controlCc(*blank); cc >= 0) blankCcs.insert(cc);
+
+    SpareCcs spare(layout, instrument, blankCcs);
     json pages = json::array();
     for (int p = 0; p < static_cast<int>(layout.pages.size()); ++p) {
         const Page& page = layout.pages[p];
+        // A row read shorter than 8 controls stays as short, unless something is placed past its end
+        int lengths[2] = {page.knobsRead, page.buttonsRead};
+        for (int k = 0; k < 2; ++k) {
+            const auto& slots = k == 0 ? page.knobs : page.buttons;
+            for (int i = lengths[k]; i < kControlsPerRow; ++i)
+                if (!slots[i].empty()) lengths[k] = i + 1;
+        }
         json knobs = json::array(), buttons = json::array();
         for (int i = 0; i < kControlsPerRow; ++i) {
             for (ControlKind kind : {ControlKind::Knob, ControlKind::Button}) {
+                if (i >= lengths[kind == ControlKind::Knob ? 0 : 1]) continue;
                 Slot slot = kind == ControlKind::Knob ? page.knobs[i] : page.buttons[i];
-                bool custom = true;
+                json& row = kind == ControlKind::Knob ? knobs : buttons;
+                if (!slot.kept.empty()) {
+                    row.push_back(json::parse(slot.kept));
+                    continue;
+                }
+                if (slot.empty())
+                    if (auto blank = keptBlank(slot, std::clamp(layout.channelOf(slot.channel), 0, 15), placed)) {
+                        row.push_back(*blank);
+                        continue;
+                    }
+                bool custom = slot.customLabel;
                 int cc = 0;
-                if (slot.param && slot.param->kind != ParamKind::CC) {
+                if (slot.param && slot.param->kind != ParamKind::CC && slot.param->kind != ParamKind::Program) {
                     if (warnings)
                         warnings->push_back(describe({p, kind, i}) + " (" + slot.label + ") is an " +
                                             kindName(slot.param->kind) +
@@ -199,13 +343,14 @@ std::string writeKmt(const Layout& layout, const Instrument& instrument, std::ve
                     slot.label = "CC " + std::to_string(cc);
                     custom = false;
                 }
-                if (kind == ControlKind::Knob)
-                    knobs.push_back(knobJson(slot, cc, channel, custom));
-                else
-                    buttons.push_back(buttonJson(slot, cc, channel, custom));
+                int slotChannel = std::clamp(layout.channelOf(slot.channel), 0, 15);
+                row.push_back(kind == ControlKind::Knob ? knobJson(slot, cc, slotChannel, custom)
+                                                        : buttonJson(slot, cc, slotChannel, custom));
             }
         }
-        pages.push_back({{"buttons", buttons}, {"knobs", knobs}});
+        json pageJson = {{"buttons", buttons}, {"knobs", knobs}};
+        if (!page.name.empty()) pageJson["name"] = page.name;
+        pages.push_back(pageJson);
     }
     doc["pages"] = pages;
 
@@ -241,29 +386,89 @@ Layout parseKmt(const std::string& text) {
 
     Layout layout;
     layout.name = doc.value("template_name", std::string());
-    layout.colour = doc.value("color", std::string("Violet"));
-    if (doc.contains("keyboard_assignments") && doc["keyboard_assignments"].is_array() &&
-        !doc["keyboard_assignments"].empty())
-        layout.midiChannel = doc["keyboard_assignments"][0].value("midi_channel", 0);
+    // "" is the keyboard's default colour
+    layout.colour = doc.contains("color") && doc["color"].is_string() ? doc["color"].get<std::string>() : "Violet";
+
+    // The template's channel is the one most of its controls send on, or else the first keyboard zone's
+    const json& keyZones = doc.contains("keyboard_assignments") && doc["keyboard_assignments"].is_array()
+                               ? doc["keyboard_assignments"]
+                               : json::array();
+    std::map<int, int> channelCounts;
+    for (const json& pageJson : doc["pages"])
+        for (const char* key : {"knobs", "buttons"})
+            if (pageJson.is_object() && pageJson.contains(key) && pageJson[key].is_array())
+                for (const json& control : pageJson[key])
+                    if (int c = assignmentChannel(control); c >= 0) ++channelCounts[c];
+    if (!channelCounts.empty())
+        layout.midiChannel = std::max_element(channelCounts.begin(), channelCounts.end(),
+                                              [](auto& a, auto& b) { return a.second < b.second; })->first;
+    else if (!keyZones.empty() && keyZones[0].is_object())
+        layout.midiChannel = keyZones[0].value("midi_channel", 0);
+    layout.midiChannel = std::clamp(layout.midiChannel, 0, 15);
+    layout.kmtBaseChannel = layout.midiChannel;
+
+    layout.zones.clear();
+    for (const json& z : keyZones) {
+        if (!z.is_object()) continue;
+        KeyZone zone;
+        zone.highestKey = z.value("upper_key", 127);
+        int channel = z.value("midi_channel", layout.midiChannel);
+        zone.channel = channel == layout.midiChannel ? kTemplateChannel : channel;
+        zone.transpose = z.value("semitones_transpose", 0);
+        zone.colour = z.contains("color") && z["color"].is_string() ? z["color"].get<std::string>() : "";
+        zone.disabled = z.value("disable", false);
+        zone.base = z.dump();
+        layout.zones.push_back(zone);
+    }
+    if (layout.zones.empty()) layout.zones.emplace_back();
 
     layout.pages.clear();
     for (const json& pageJson : doc["pages"]) {
         Page page;
         for (ControlKind kind : {ControlKind::Knob, ControlKind::Button}) {
             const char* key = kind == ControlKind::Knob ? "knobs" : "buttons";
-            if (!pageJson.contains(key) || !pageJson[key].is_array()) continue;
+            int& count = kind == ControlKind::Knob ? page.knobsRead : page.buttonsRead;
+            if (!pageJson.is_object() || !pageJson.contains(key) || !pageJson[key].is_array()) {
+                count = 0;
+                continue;
+            }
             const json& controls = pageJson[key];
-            for (int i = 0; i < kControlsPerRow && i < static_cast<int>(controls.size()); ++i)
-                (kind == ControlKind::Knob ? page.knobs : page.buttons)[i] = readSlot(controls[i], kind);
+            count = std::min(kControlsPerRow, static_cast<int>(controls.size()));
+            for (int i = 0; i < count; ++i)
+                (kind == ControlKind::Knob ? page.knobs : page.buttons)[i] =
+                    readSlot(controls[i], kind, layout.midiChannel);
         }
+        if (pageJson.is_object() && pageJson.contains("name") && pageJson["name"].is_string())
+            page.name = pageJson["name"].get<std::string>();
         layout.pages.push_back(page);
     }
     if (layout.pages.empty()) layout.pages.emplace_back();
 
+    // "CC n" controls that already send the same CC, on the same channel, as a named control are written back
+    // as they are even so (Komplete Kontrol's own spare buttons use CC 112 to 119, for one)
+    std::set<std::pair<int, int>> named;
+    for (const Page& page : layout.pages)
+        for (int i = 0; i < kControlsPerRow; ++i)
+            for (const Slot* slot : {&page.knobs[i], &page.buttons[i]})
+                if (slot->param && slot->param->kind == ParamKind::CC)
+                    named.insert({layout.channelOf(slot->channel), slot->param->number});
+    for (Page& page : layout.pages)
+        for (ControlKind kind : {ControlKind::Knob, ControlKind::Button})
+            for (Slot& slot : kind == ControlKind::Knob ? page.knobs : page.buttons)
+                if (slot.empty() && !slot.blank.empty())
+                    slot.blankShared =
+                        named.count({layout.channelOf(slot.channel), controlCc(json::parse(slot.blank))}) > 0;
+
     json base = doc;
     base["pages"] = json::array();
+    base["keyboard_assignments"] = json::array();
     layout.kmtBase = base.dump();
     return layout;
+}
+
+int blankCc(const Slot& slot) {
+    if (!slot.empty() || slot.blank.empty()) return -1;
+    return controlCc(json::parse(slot.blank, nullptr, false));
 }
 
 Layout loadKmt(const std::string& utf8Path) {

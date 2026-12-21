@@ -1,5 +1,7 @@
 #include "MainFrame.h"
 
+#include <algorithm>
+
 #include <wx/button.h>
 #include <wx/choicdlg.h>
 #include <wx/choice.h>
@@ -16,6 +18,7 @@
 #include "Announce.h"
 #include "ContextHelp.h"
 #include "Kmt.h"
+#include "LayoutDialogs.h"
 #include "Library.h"
 #include "SlotDialog.h"
 #include "TableView.h"
@@ -42,6 +45,8 @@ enum {
     ID_Clear,
     ID_AddPage,
     ID_RemoveEmptyPages,
+    ID_CopyPages,
+    ID_Keyboard,
     ID_ContextHelp,
     ID_Shortcuts,
 };
@@ -106,6 +111,10 @@ MainFrame::MainFrame() : wxFrame(nullptr, wxID_ANY, "K-MIDI", wxDefaultPosition,
                        "Lay out every parameter again, replacing the current layout");
     layoutMenu->Append(ID_AddPage, "Add &page\tCtrl+Shift+N");
     layoutMenu->Append(ID_RemoveEmptyPages, "&Remove empty pages at the end");
+    layoutMenu->AppendSeparator();
+    layoutMenu->Append(ID_CopyPages, "&Copy pages for another channel...",
+                       "Add copies of pages that send on another MIDI channel, for an instrument with two parts");
+    layoutMenu->Append(ID_Keyboard, "&Keyboard zones...", "Use the whole keyboard, or split it between two channels");
 
     auto* helpMenu = new wxMenu;
     helpMenu->Append(ID_ContextHelp, "&Help for the current item\tF1",
@@ -138,9 +147,7 @@ MainFrame::MainFrame() : wxFrame(nullptr, wxID_ANY, "K-MIDI", wxDefaultPosition,
                                   1, 16, 1);
     fields->Add(channelSpin_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 16);
     addLabel("C&olour:");
-    wxArrayString colours;
-    for (const std::string& c : kColours) colours.Add(u8(c));
-    colourChoice_ = new wxChoice(panel, wxID_ANY, wxDefaultPosition, wxDefaultSize, colours);
+    colourChoice_ = new wxChoice(panel, wxID_ANY);
     fields->Add(colourChoice_, 0, wxALIGN_CENTER_VERTICAL);
     top->Add(fields, 0, wxEXPAND | wxALL, 10);
     a11y::setName(nameText_, "Template name");
@@ -224,6 +231,8 @@ MainFrame::MainFrame() : wxFrame(nullptr, wxID_ANY, "K-MIDI", wxDefaultPosition,
     Bind(wxEVT_MENU, [this](wxCommandEvent&) { onAutoLayout(); }, ID_AutoLayout);
     Bind(wxEVT_MENU, [this](wxCommandEvent&) { onAddPage(); }, ID_AddPage);
     Bind(wxEVT_MENU, [this](wxCommandEvent&) { onRemoveEmptyPages(); }, ID_RemoveEmptyPages);
+    Bind(wxEVT_MENU, [this](wxCommandEvent&) { onCopyPages(); }, ID_CopyPages);
+    Bind(wxEVT_MENU, [this](wxCommandEvent&) { onKeyboard(); }, ID_Keyboard);
     Bind(wxEVT_MENU, [this](wxCommandEvent&) {
         wxWindow* focus = wxWindow::FindFocus();
         help::show(focus ? focus : this, this);
@@ -260,7 +269,9 @@ MainFrame::MainFrame() : wxFrame(nullptr, wxID_ANY, "K-MIDI", wxDefaultPosition,
     colourChoice_->Bind(wxEVT_CHOICE, [this](wxCommandEvent&) {
         if (updatingFields_) return;
         kmidi::Layout before = layout_;
-        layout_.colour = colourChoice_->GetStringSelection().utf8_string();
+        int c = colourChoice_->GetSelection();
+        if (c < 0 || c >= static_cast<int>(colourNames_.size())) return;
+        layout_.colour = colourNames_[c];
         recordChange("Change colour", before, selectedSlot());
     });
     Bind(wxEVT_CLOSE_WINDOW, &MainFrame::onClose, this);
@@ -392,20 +403,17 @@ void MainFrame::openInstrumentFile(const wxString& path) {
 
     int ccs = 0, others = 0, placed = 0;
     for (const Parameter& p : instrument_.parameters) {
+        if (p.kind == ParamKind::Program) continue;
         (canAssign(p) ? ccs : others)++;
         if (layout_.find(p.ref())) ++placed;
     }
-    if (instrument_.parameters.empty() && !instrument_.presets.empty()) {
-        wxMessageBox(wxString::Format(
-                         "%s names %zu presets but no controllers, so there is nothing to put on the knobs.\n\n"
-                         "Kontrol S MK3 templates can send program changes from buttons, but K-MIDI doesn't "
-                         "write them yet: no sample template with a program change button has been found to show how "
-                         "a .kmt file stores one.",
-                         u8(instrument_.name), instrument_.presets.size()),
-                     "No controllers", wxOK | wxICON_INFORMATION, this);
-    }
-    say(wxString::Format("Opened %s: %d controllers placed on %zu pages.", u8(instrument_.name), placed,
-                         layout_.pages.size()));
+    if (ccs == 0 && !instrument_.presets.empty())
+        say(wxString::Format("Opened %s: it has %zu presets and no controllers, so program change controls were "
+                             "placed.",
+                             u8(instrument_.name), instrument_.presets.size()));
+    else
+        say(wxString::Format("Opened %s: %d controllers placed on %zu pages.", u8(instrument_.name), placed,
+                             layout_.pages.size()));
     if (others > 0)
         SetStatusText(wxString::Format("%d CCs. %d RPNs and NRPNs are listed but can't be placed: Kontrol S MK3 "
                                        "templates only send CCs.", ccs, others));
@@ -515,6 +523,7 @@ void MainFrame::onAutoLayout() {
     layout.name = layout_.name;
     layout.colour = layout_.colour;
     layout.midiChannel = layout_.midiChannel;
+    layout.zones = layout_.zones;
     layout.kmtBase = layout_.kmtBase;
     layout_ = layout;
     refreshAll();
@@ -540,6 +549,29 @@ void MainFrame::onPlace(std::optional<ControlKind> kind) {
             refused.push_back(std::string(kindName(p->kind)) + " " + std::to_string(p->number) + " " + p->name);
             continue;
         }
+        if (p->kind == ParamKind::Program) {
+            // A pair of buttons to step down and up, unless a kind of control was asked for
+            SlotId id;
+            ControlKind k = kind.value_or(ControlKind::Button);
+            SlotId startAt = start.kind == k ? start : SlotId{start.page, k, 0};
+            if (!kind) {
+                std::vector<SlotId> earlier = layout_.findAll(p->ref());
+                id = layout_.assignProgramButtons(*p, startAt);
+                SlotId down = id;
+                for (SlotId placed : layout_.findAll(p->ref()))
+                    if (placed != id && std::find(earlier.begin(), earlier.end(), placed) == earlier.end()) down = placed;
+                placedText = u8("Buttons to step down and up through the programs are on " + describe(down) + " and " +
+                                describe(id) + ".");
+            } else {
+                id = layout_.assignNext(*p, k, startAt);
+                layout_.at(id).label = k == ControlKind::Knob ? "Program" : "Program +";
+                placedText = u8("Program change is on " + describe(id) + ".");
+            }
+            start = id;
+            last = id;
+            placedNames.push_back(p->name);
+            continue;
+        }
         ControlKind k = kind.value_or(isToggle(*p) ? ControlKind::Button : ControlKind::Knob);
         SlotId id = layout_.assignNext(*p, k, start.kind == k ? start : SlotId{start.page, k, 0});
         start = id;
@@ -556,7 +588,7 @@ void MainFrame::onPlace(std::optional<ControlKind> kind) {
         say(placedNames.size() == 1 ? placedText : wxString::Format("Placed %zu parameters.", placedNames.size()));
     }
     if (!refused.empty()) {
-        wxString text = "Kontrol S MK3 templates can only send CCs, so these weren't placed:";
+        wxString text = "Kontrol S MK3 templates can only send CCs and program changes, so these weren't placed:";
         for (const std::string& r : refused) text += "\n" + u8(r);
         wxMessageBox(text, "Can't place parameter", wxOK | wxICON_INFORMATION, this);
     }
@@ -570,7 +602,11 @@ void MainFrame::onEdit() {
         say("This control is empty. Place a parameter on it first.");
         return;
     }
-    SlotDialog dialog(this, *id, slot, instrument_.find(*slot.param));
+    if (!slot.editable()) {
+        say("K-MIDI can't edit this control, so it is kept as it was in the template. You can move or clear it.");
+        return;
+    }
+    SlotDialog dialog(this, *id, slot, instrument_.find(*slot.param), layout_.midiChannel);
     if (dialog.ShowModal() != wxID_OK || dialog.slot() == slot) return;
     kmidi::Layout before = layout_;
     layout_.at(*id) = dialog.slot();
@@ -604,6 +640,10 @@ void MainFrame::onSwitchKind() {
     auto id = selectedSlot();
     if (!id) return;
     kmidi::Layout before = layout_;
+    if (!layout_.at(*id).empty() && !layout_.at(*id).editable()) {
+        say("K-MIDI can't change this control, which is kept as it was in the template.");
+        return;
+    }
     auto to = layout_.switchKind(*id, instrument_);
     if (!to) {
         say("This control is empty.");
@@ -649,12 +689,67 @@ void MainFrame::onRemoveEmptyPages() {
     say(wxString::Format("Removed %zu pages. There are %zu.", removed, layout_.pages.size()));
 }
 
+void MainFrame::onCopyPages() {
+    CopyPagesDialog dialog(this, static_cast<int>(layout_.pages.size()), layout_.midiChannel);
+    if (dialog.ShowModal() != wxID_OK) return;
+    kmidi::Layout before = layout_;
+    auto selection = selectedSlot();
+    int first = layout_.copyPages(dialog.firstPage(), dialog.lastPage(), dialog.channel());
+    int count = static_cast<int>(layout_.pages.size()) - first;
+    refreshAll();
+    selectSlot({first, ControlKind::Knob, 0}, true);
+    recordChange("Copy pages for channel " + std::to_string(dialog.channel() + 1), before, selection);
+    say(wxString::Format("Added %d pages, %d to %d, sending on channel %d.", count, first + 1, first + count,
+                         dialog.channel() + 1));
+}
+
+void MainFrame::onKeyboard() {
+    KeyboardDialog dialog(this, layout_);
+    if (dialog.ShowModal() != wxID_OK) return;
+    kmidi::Layout changed = layout_;
+    dialog.apply(changed);
+    // The zones as they were, if only their other settings differ, so OK without changes changes nothing
+    bool same = changed.zones.size() == layout_.zones.size();
+    for (size_t i = 0; same && i < changed.zones.size(); ++i)
+        same = changed.zones[i].highestKey == layout_.zones[i].highestKey &&
+               changed.zones[i].channel == layout_.zones[i].channel;
+    if (same) return;
+    kmidi::Layout before = layout_;
+    layout_.zones = changed.zones;
+    recordChange("Change keyboard zones", before, selectedSlot());
+    say(u8(keyboardText()));
+}
+
+std::string MainFrame::keyboardText() const {
+    auto channel = [this](int c) { return std::to_string(layout_.channelOf(c) + 1); };
+    if (layout_.zones.size() == 1) return "The whole keyboard sends on channel " + channel(layout_.zones[0].channel) + ".";
+    std::string text = "The keyboard has " + std::to_string(layout_.zones.size()) + " zones:";
+    int lowest = 0;
+    for (const KeyZone& zone : layout_.zones) {
+        text += " " + noteName(lowest) + " to " + noteName(zone.highestKey) + " on channel " + channel(zone.channel) +
+                (zone.disabled ? " (turned off)" : "") + ",";
+        lowest = zone.highestKey + 1;
+    }
+    text.back() = '.';
+    return text;
+}
+
 wxString MainFrame::selectedParameterHelp() const {
     std::vector<const Parameter*> parameters = selectedParameters();
     if (parameters.size() > 1) return wxString::Format("%zu parameters are selected.\n", parameters.size());
     if (parameters.empty()) return instrument_.parameters.empty() ? "Open an instrument to list its parameters.\n" : "";
     const Parameter& p = *parameters.front();
-    wxString text = wxString::Format("%s sends %s %d", u8(p.name), kindName(p.kind), p.number);
+    if (p.kind == ParamKind::Program) {
+        wxString text = "Program change selects the instrument's presets. Enter or Ctrl+P places a pair of buttons, "
+                        "one stepping down through the programs and one stepping up. Ctrl+K places a knob that "
+                        "chooses any program, and Ctrl+Shift+K one button that steps up. It can be placed on as "
+                        "many controls as you like.";
+        auto places = layout_.findAll(p.ref());
+        text += places.empty() ? wxString(" It isn't placed.")
+                               : wxString::Format(" It is on %zu controls.", places.size());
+        return text + "\n";
+    }
+    wxString text = wxString::Format("%s sends %s", u8(p.name), u8(sendsText(p.ref())));
     if (p.valueNames.empty()) {
         text += ", " + rangeText(p.minimum, p.maximum) + ".";
     } else {
@@ -665,9 +760,9 @@ wxString MainFrame::selectedParameterHelp() const {
         text += ".";
     }
     if (!canAssign(p))
-        text += " It can't be placed: Kontrol S MK3 templates only send CCs.";
-    else if (auto id = layout_.find(p.ref()))
-        text += u8(" It is on " + describe(*id) + ".");
+        text += " It can't be placed: Kontrol S MK3 templates only send CCs and program changes.";
+    else if (layout_.find(p.ref()))
+        text += " It is on " + placesText(p.ref()) + ".";
     else
         text += " It isn't placed.";
     return text + "\n";
@@ -680,6 +775,10 @@ wxString MainFrame::selectedSlotHelp() const {
     wxString where = u8(describe(*id));
     if (slot.empty())
         return where + " is empty. To use it, select a parameter in the parameters list and place it here.\n";
+    if (!slot.editable())
+        return wxString::Format("%s, labelled %s, is kept as it was in the template: K-MIDI can't edit it, but you can "
+                                "move or clear it.\n",
+                                where, u8(slot.label));
     return wxString::Format("%s, labelled %s, sends %s. %s.\n", where, u8(slot.label), slotParameterText(slot),
                             slotSettingsText(*id, slot));
 }
@@ -690,6 +789,8 @@ wxString MainFrame::selectedSlotHelp() const {
 
 void MainFrame::setInstrument(const Instrument& instrument) {
     instrument_ = instrument;
+    // Program change is offered for every instrument, first in the list
+    instrument_.parameters.insert(instrument_.parameters.begin(), programChangeParameter(instrument));
     paramTable_->setRowCount(static_cast<long>(instrument_.parameters.size()));
     paramTable_->refreshAll();
     if (!instrument_.parameters.empty()) paramTable_->selectRow(0);
@@ -714,9 +815,14 @@ void MainFrame::refreshTemplateFields() {
     // ChangeValue keeps the cursor where it is when the text hasn't changed
     if (nameText_->GetValue() != u8(layout_.name)) nameText_->ChangeValue(u8(layout_.name));
     channelSpin_->SetValue(layout_.midiChannel + 1);
-    int colour = colourChoice_->FindString(u8(layout_.colour));
-    if (colour == wxNOT_FOUND) colour = colourChoice_->Append(u8(layout_.colour));
-    colourChoice_->SetSelection(colour);
+    std::vector<std::string> names = colourChoices(layout_.colour);
+    if (names != colourNames_) {
+        colourNames_ = names;
+        colourChoice_->Clear();
+        for (const std::string& c : colourNames_) colourChoice_->Append(u8(colourLabel(c)));
+    }
+    colourChoice_->SetSelection(static_cast<int>(
+        std::find(colourNames_.begin(), colourNames_.end(), layout_.colour) - colourNames_.begin()));
     updatingFields_ = false;
 }
 
@@ -735,14 +841,13 @@ wxString MainFrame::paramText(long row, int column) const {
     const Parameter& p = instrument_.parameters[row];
     switch (column) {
         case 0: return u8(p.name);
-        case 1: return wxString::Format("%s %d", kindName(p.kind), p.number);
+        case 1: return u8(sendsText(p.ref()));
         case 2:
             return p.valueNames.empty() ? rangeText(p.minimum, p.maximum)
                                         : wxString::Format("%zu values", p.valueNames.size());
         case 3:
             if (!canAssign(p)) return "Can't be sent";
-            if (auto id = layout_.find(p.ref())) return u8(describe(*id));
-            return {};
+            return placesText(p.ref());
         default: return {};
     }
 }
@@ -761,22 +866,59 @@ wxString MainFrame::slotText(long row, int column) const {
     }
 }
 
+// A button's colour in its Settings column: "Mint", "light orange", "the keyboard's default colour"
+static wxString buttonColourText(const std::string& colour) {
+    return colour.empty() ? wxString("the keyboard's default colour") : wxString::FromUTF8(colourLabel(colour));
+}
+
 wxString MainFrame::slotParameterText(const Slot& slot) const {
-    if (slot.empty()) return "Empty";
-    wxString text = wxString::Format("%s %d", kindName(slot.param->kind), slot.param->number);
+    if (slot.empty()) {
+        int cc = blankCc(slot);
+        return cc < 0 ? wxString("Empty") : wxString::Format("Empty (sends CC %d, as in the template)", cc);
+    }
+    if (!slot.editable()) return "Kept from the template";
+    wxString text = u8(sendsText(*slot.param));
     if (const Parameter* p = instrument_.find(*slot.param))
-        if (p->name != slot.label) text += u8(" (" + p->name + ")");
+        if (p->name != slot.label && p->kind != ParamKind::Program) text += u8(" (" + p->name + ")");
+    if (slot.channel != kTemplateChannel) text += wxString::Format(", channel %d", slot.channel + 1);
+    return text;
+}
+
+wxString MainFrame::placesText(ParamRef ref) const {
+    wxString text;
+    for (SlotId id : layout_.findAll(ref)) {
+        if (!text.empty()) text += "; ";
+        wxString place = u8(describe(id));
+        if (!text.empty()) place.MakeLower();
+        text += place;
+        int channel = layout_.at(id).channel;
+        if (channel != kTemplateChannel) text += wxString::Format(" (channel %d)", channel + 1);
+    }
     return text;
 }
 
 wxString MainFrame::slotSettingsText(SlotId id, const Slot& slot) const {
     if (slot.empty()) return {};
-    if (id.kind == ControlKind::Knob)
-        return rangeText(slot.minimum, slot.maximum) + (slot.display == KnobDisplay::Percent ? ", percent" : "");
-    if (slot.mode == ButtonMode::Increment)
-        return wxString::Format("Steps %d to %d by %d%s, %s", slot.minimum, slot.maximum, slot.step,
-                                slot.wrap ? " and wraps" : "", u8(slot.colour));
-    return wxString::Format("Toggles %d and %d, %s", slot.minimum, slot.maximum, u8(slot.colour));
+    if (!slot.editable()) return "Can't be edited";
+    if (id.kind == ControlKind::Knob) {
+        wxString display = !slot.otherDisplay.empty() ? u8(", shown as " + slot.otherDisplay)
+                           : slot.display == KnobDisplay::Percent ? wxString(", percent")
+                                                                  : wxString();
+        return rangeText(slot.minimum, slot.maximum) + display;
+    }
+    switch (slot.mode) {
+        case ButtonMode::Increment:
+            if (slot.step < 0)
+                return wxString::Format("Steps down from %d to %d by %d%s, %s", slot.maximum, slot.minimum, -slot.step,
+                                        slot.wrap ? " and wraps" : "", buttonColourText(slot.colour));
+            return wxString::Format("Steps %d to %d by %d%s, %s", slot.minimum, slot.maximum, slot.step,
+                                    slot.wrap ? " and wraps" : "", buttonColourText(slot.colour));
+        case ButtonMode::Trigger: return wxString::Format("Sends %d, %s", slot.maximum, buttonColourText(slot.colour));
+        case ButtonMode::Gate:
+            return wxString::Format("%d while held, %d when released, %s", slot.maximum, slot.minimum, buttonColourText(slot.colour));
+        case ButtonMode::Toggle: break;
+    }
+    return wxString::Format("Toggles %d and %d, %s", slot.minimum, slot.maximum, buttonColourText(slot.colour));
 }
 
 void MainFrame::selectSlot(SlotId id, bool focus) {

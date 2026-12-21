@@ -272,6 +272,223 @@ static void testKmt() {
     CHECK(back.midiChannel == 2);
 }
 
+static const std::string kUdoSample = std::string(KMIDI_SAMPLES) + "/kmt/UDO Super 6.kmt";
+
+static void testProgramChange() {
+    // The UDO sample's preset buttons, as Komplete Kontrol wrote them
+    Layout udo = loadKmt(kUdoSample);
+    const Slot& down = udo.at({0, ControlKind::Button, 6});
+    const Slot& up = udo.at({0, ControlKind::Button, 7});
+    CHECK(down.param == (ParamRef{ParamKind::Program, 0}) && down.mode == ButtonMode::Increment && down.step == -1);
+    CHECK(down.label == "\xC2\xAB Preset" && !down.customLabel && down.wrap && down.maximum == 127);
+    CHECK(up.param == (ParamRef{ParamKind::Program, 0}) && up.step == 1);
+    // Buttons that send one value, and knobs shown in ways K-MIDI doesn't offer
+    for (int i = 4; i < 8; ++i) {
+        const Slot& chorus = udo.at({6, ControlKind::Button, i});
+        CHECK(chorus.mode == ButtonMode::Trigger && chorus.maximum == (i - 4) * 32);
+    }
+    CHECK(udo.at({1, ControlKind::Knob, 4}).otherDisplay == "bipolar_int");
+    CHECK(udo.at({0, ControlKind::Knob, 0}).label == "Cutoff");  // not custom, but not Komplete Kontrol's "CC n"
+
+    // Every control the sample has comes back the same
+    Instrument none;
+    json original = json::parse(readBytes(kUdoSample));
+    json written = json::parse(writeKmt(udo, none));
+    int compared = 0;
+    for (size_t p = 0; p < original["pages"].size(); ++p)
+        for (const char* row : {"knobs", "buttons"})
+            for (size_t i = 0; i < original["pages"][p][row].size(); ++i) {
+                const json& control = original["pages"][p][row][i];
+                if (control.is_null()) continue;
+                ++compared;
+                if (control != written["pages"][p][row][i])
+                    std::printf("differs: page %zu %s %zu\n", p + 1, row, i + 1);
+                CHECK(control == written["pages"][p][row][i]);
+            }
+    CHECK(compared > 60);
+    CHECK(written["keyboard_assignments"] == original["keyboard_assignments"]);
+    CHECK(written["wheel_assignments"] == original["wheel_assignments"]);
+
+    // A program change parameter, with the presets' names when they have one bank
+    Instrument bank = loadReabank(kData + "/Test.reabank");
+    Parameter program = programChangeParameter(bank);
+    CHECK(program.kind == ParamKind::Program && program.maximum == 127 && canAssign(program));
+    CHECK(sendsText(program.ref()) == "Program change" && sendsText({ParamKind::CC, 74}) == "CC 74");
+    Instrument poly = loadTomlInstrument(kData + "/lib/Test Poly.toml");
+    CHECK(programChangeParameter(poly).valueNames.empty());  // two banks both have a program 0
+    Instrument oneBank;
+    oneBank.presets = {makePreset(BankSelect::ProgramOnly, -1, "", 0, "A1 Horn"),
+                       makePreset(BankSelect::ProgramOnly, -1, "", 1, "A2 Bliss")};
+    CHECK(programChangeParameter(oneBank).valueNames.at(1) == "A2 Bliss");
+    CHECK(makeSlot(program, ControlKind::Button).mode == ButtonMode::Increment);
+
+    // Placing program changes doesn't take them off other controls
+    Layout layout = autoLayout(poly);
+    SlotId second = layout.assignProgramButtons(program, {0, ControlKind::Button, 0});
+    CHECK(layout.findAll(program.ref()).size() == 2);
+    SlotId first = layout.findAll(program.ref()).front();
+    CHECK(layout.at(first).step == -1 && layout.at(second).step == 1 && layout.at(second).label == "Program +");
+    layout.assignNext(program, ControlKind::Knob, {0, ControlKind::Knob, 0});
+    CHECK(layout.findAll(program.ref()).size() == 3);
+    json fresh = json::parse(writeKmt(layout, poly));
+    const json& pc = fresh["pages"][first.page]["buttons"][first.index];
+    CHECK(pc["mapping"]["assignment"] == json::parse(R"({"program_change": {"midi_channel": 0}})"));
+    CHECK(pc["mapping"]["behaviour"]["increment"]["step"] == -1);
+    Layout back = parseKmt(fresh.dump());
+    CHECK(back.findAll(program.ref()).size() == 3 && back.at(first).step == -1);
+
+    // An instrument with presets and no controllers gets program change controls
+    Layout presetsOnly = autoLayout(bank);
+    CHECK(presetsOnly.at({0, ControlKind::Button, 0}).label == "Program -");
+    CHECK(presetsOnly.at({0, ControlKind::Button, 1}).label == "Program +");
+    CHECK(presetsOnly.at({0, ControlKind::Knob, 0}).label == "Program");
+}
+
+static void testStepping() {
+    // A button for a parameter with named values steps from band to band
+    Parameter wave;
+    wave.number = 29;
+    wave.maximum = 127;
+    wave.valueNames = {{0, "Sine"}, {21, "Saw"}, {43, "Square"}, {64, "Triangle"}, {85, "Noise"}, {107, "Alt"}};
+    Slot slot = makeSlot(wave, ControlKind::Button);
+    CHECK(slot.mode == ButtonMode::Increment && slot.step == 22 && slot.minimum == 0 && slot.maximum == 110);
+    Parameter three = wave;
+    three.valueNames = {{0, "Off"}, {43, "1/2"}, {85, "On"}};
+    slot = makeSlot(three, ControlKind::Button);
+    CHECK(slot.step == 43 && slot.maximum == 86);
+    Parameter unison = wave;
+    unison.minimum = 1;
+    unison.maximum = 4;
+    unison.valueNames = {{1, "Half"}, {2, "All"}, {3, "Octave"}, {4, "Fifth"}};
+    slot = makeSlot(unison, ControlKind::Button);
+    CHECK(slot.step == 1 && slot.minimum == 1 && slot.maximum == 4);
+    // Knobs are unchanged
+    CHECK(makeSlot(wave, ControlKind::Knob).maximum == 127);
+}
+
+static void testChannelsAndZones() {
+    Instrument poly = loadTomlInstrument(kData + "/lib/Test Poly.toml");
+    Layout layout = autoLayout(poly);
+    layout.midiChannel = 4;
+    int added = layout.copyPages(0, 0, 5);
+    CHECK(added == 1 && layout.pages.size() == 2);
+    CHECK(layout.at({1, ControlKind::Knob, 0}).label == "Volume" && layout.at({1, ControlKind::Knob, 0}).channel == 5);
+    CHECK(layout.at({0, ControlKind::Knob, 0}).channel == kTemplateChannel);
+    CHECK(layout.findAll({ParamKind::CC, 7}).size() == 2);
+
+    // Placing a parameter again moves it on the template's channel, leaving the other channel's copy
+    layout.assignNext(*poly.find({ParamKind::CC, 7}), ControlKind::Knob, {0, ControlKind::Knob, 7});
+    CHECK(layout.at({0, ControlKind::Knob, 0}).empty() && layout.at({0, ControlKind::Knob, 7}).label == "Volume");
+    CHECK(layout.at({1, ControlKind::Knob, 0}).label == "Volume");
+    // Switching between knob and button keeps the channel
+    auto switched = layout.switchKind({1, ControlKind::Knob, 0}, poly);
+    CHECK(switched && layout.at(*switched).channel == 5 && layout.at(*switched).label == "Volume");
+    CHECK(layout.at({0, ControlKind::Knob, 7}).label == "Volume");
+
+    layout.splitKeyboard(60, 5, kTemplateChannel);
+    CHECK(noteName(60) == "C3" && noteName(0) == "C-2" && noteName(61) == "C#3");
+    json written = json::parse(writeKmt(layout, poly));
+    const json& zones = written["keyboard_assignments"];
+    CHECK(zones.size() == 2 && zones[0]["upper_key"] == 59 && zones[0]["midi_channel"] == 5);
+    CHECK(zones[1]["upper_key"] == 127 && zones[1]["midi_channel"] == 4 && zones[1]["priority"] == "plugin");
+    CHECK(written["pages"][1]["buttons"][0]["mapping"]["assignment"]["cc"]["midi_channel"] == 5);
+    CHECK(written["pages"][0]["knobs"][7]["mapping"]["assignment"]["cc"]["midi_channel"] == 4);
+    CHECK(written["wheel_assignments"]["Pitchbend"]["assignment"]["pitch_bend"]["midi_channel"] == 4);
+
+    Layout back = parseKmt(written.dump());
+    CHECK(back.midiChannel == 4 && back.zones.size() == 2);
+    CHECK(back.zones[0].highestKey == 59 && back.zones[0].channel == 5 && back.zones[1].channel == kTemplateChannel);
+    CHECK(back.at(*switched).channel == 5 && back.at({0, ControlKind::Knob, 7}).channel == kTemplateChannel);
+    // Writing it again gives the same file
+    CHECK(json::parse(writeKmt(back, poly)) == written);
+
+    // Controls K-MIDI can't edit are kept as they are, even when the template's channel changes
+    json withNote = written;
+    json note = json::parse(R"({"color": "White", "custom_label": true, "label": "PAGE 1", "mapping": {
+        "assignment": {"note_on": {"midi_channel": 0, "pitch": 60, "velocity": 60}},
+        "behaviour": {"toggle": {"off": 0, "on": 127}}}})");
+    json relative = json::parse(R"({"custom_label": true, "display_mode": "unipolar_int", "label": "Data",
+        "mapping": {"assignment": {"cc": {"midi_cc_number": 20, "midi_channel": 4}},
+        "behaviour": {"relative": {}}}})");
+    withNote["pages"][0]["buttons"][7] = note;
+    withNote["pages"][0]["knobs"][6] = relative;
+    Layout kept = parseKmt(withNote.dump());
+    CHECK(!kept.at({0, ControlKind::Button, 7}).empty() && !kept.at({0, ControlKind::Button, 7}).editable());
+    CHECK(kept.at({0, ControlKind::Button, 7}).label == "PAGE 1");
+    CHECK(!kept.at({0, ControlKind::Knob, 6}).editable());
+    CHECK(!kept.switchKind({0, ControlKind::Knob, 6}, poly));
+    kept.midiChannel = 9;
+    json again = json::parse(writeKmt(kept, poly));
+    CHECK(again["pages"][0]["buttons"][7] == note && again["pages"][0]["knobs"][6] == relative);
+    // Moving a kept control takes it along
+    auto movedKept = kept.move({0, ControlKind::Button, 7}, -1);
+    CHECK(movedKept && !kept.at(*movedKept).kept.empty());
+}
+
+// Templates other people made are written back as they were: null and "CC n" controls, page names, short rows,
+// the keyboard's default colour, out-of-range controls, and wheels and pedals on channels of their own
+static void testKeepingTemplates() {
+    json doc = json::parse(readBytes(kSample));
+    doc["color"] = "";
+    doc["pages"][1]["name"] = "Spare";
+    doc["pages"][1]["knobs"][0] = nullptr;
+    doc["pages"][1]["knobs"].erase(7);                               // a row of 7 knobs
+    doc["pages"][0]["buttons"][7]["mapping"]["assignment"]["cc"] = {{"midi_cc_number", 128}, {"midi_channel", 17}};
+    doc["wheel_assignments"]["Modulation"]["assignment"]["cc"]["midi_channel"] = 5;
+    std::string text = doc.dump(4);
+    Instrument none;
+
+    Layout layout = parseKmt(text);
+    CHECK(layout.colour.empty() && colourLabel(layout.colour) == "The keyboard's default");
+    CHECK(colourLabel("LightOrange") == "Light orange" && colourLabel("Mint") == "Mint");
+    CHECK(layout.pages[1].empty() && layout.pages[1].name == "Spare" && layout.pages[1].knobsRead == 7);
+    CHECK(blankCc(layout.at({1, ControlKind::Knob, 1})) == 23 && blankCc(layout.at({1, ControlKind::Knob, 0})) == -1);
+    CHECK(!layout.at({0, ControlKind::Button, 7}).editable() && !layout.at({0, ControlKind::Button, 7}).empty());
+    // Komplete Kontrol's spare buttons send CCs 112 and 113, which named buttons on page 1 send too
+    CHECK(layout.at({1, ControlKind::Button, 0}).blankShared);
+    CHECK(json::parse(writeKmt(layout, none)) == doc);
+
+    // Changing the template's channel moves the wheels and pedals that were on it, not the modulation wheel
+    layout.midiChannel = 2;
+    json moved = json::parse(writeKmt(layout, none));
+    CHECK(moved["wheel_assignments"]["Modulation"]["assignment"]["cc"]["midi_channel"] == 5);
+    CHECK(moved["wheel_assignments"]["Pitchbend"]["assignment"]["pitch_bend"]["midi_channel"] == 2);
+    CHECK(moved["pages"][1]["knobs"][1]["mapping"]["assignment"]["cc"]["midi_channel"] == 2);
+    layout.midiChannel = 0;
+
+    // Placing a parameter on a CC a kept blank sends gives the blank a new CC; a placed control past a short
+    // row's end lengthens it
+    Parameter cc23{ParamKind::CC, 23, "Twenty three"};
+    layout.assign({0, ControlKind::Knob, 0}, cc23);
+    Parameter cc90{ParamKind::CC, 90, "Ninety"};
+    layout.assign({1, ControlKind::Knob, 7}, cc90);
+    json placed = json::parse(writeKmt(layout, none));
+    CHECK(placed["pages"][1]["knobs"][1]["mapping"]["assignment"]["cc"]["midi_cc_number"] != 23);
+    CHECK(placed["pages"][1]["knobs"].size() == 8 && placed["pages"][1]["knobs"][0].is_null());
+    CHECK(placed["pages"][1]["buttons"][0] == doc["pages"][1]["buttons"][0]);
+
+    // Copied pages get new blanks rather than repeating the originals' CCs
+    Layout copied = parseKmt(text);
+    copied.copyPages(1, 1, 1);
+    CHECK(copied.pages[2].knobs[1].blank.empty());
+}
+
+static void testTemplates() {
+    // The finished templates in templates/ were written by K-MIDI, and read and write back unchanged
+    const std::string dir = KMIDI_TEMPLATES;
+    for (const char* name : {"UDO Super Gemini.kmt", "UDO Super Gemini Split.kmt"}) {
+        std::string original = readBytes(dir + "/" + name);
+        Layout layout = parseKmt(original);
+        Instrument none;
+        CHECK(writeKmt(layout, none) == original);
+        CHECK(layout.midiChannel == 0 && layout.pages.size() == 12);
+        CHECK(layout.at({0, ControlKind::Button, 0}).param == (ParamRef{ParamKind::Program, 0}));
+        CHECK(layout.at({2, ControlKind::Knob, 0}).channel == 1 && layout.at({7, ControlKind::Knob, 0}).channel == kTemplateChannel);
+    }
+    Layout split = loadKmt(dir + "/UDO Super Gemini Split.kmt");
+    CHECK(split.zones.size() == 2 && split.zones[0].highestKey == 59 && split.zones[1].channel == 1);
+}
+
 // KMidiTests --library <dir>: reads every instrument file under dir, lays each instrument out and writes its
 // template, reporting files that fail. A check against a real instrument library rather than the fixtures.
 static int checkLibrary(const std::string& dir) {
@@ -303,14 +520,73 @@ static int checkLibrary(const std::string& dir) {
     return failed ? 1 : 0;
 }
 
+// Lists where two JSON documents differ, as paths such as /pages/2/knobs/5/mapping
+static void jsonDifferences(const json& a, const json& b, const std::string& path, std::vector<std::string>& out) {
+    if (a.type() != b.type() || (!a.is_object() && !a.is_array() && a != b)) {
+        out.push_back(path + ": " + a.dump() .substr(0, 60) + " became " + b.dump().substr(0, 60));
+        return;
+    }
+    if (a.is_object()) {
+        for (auto it = a.begin(); it != a.end(); ++it) {
+            if (!b.contains(it.key())) out.push_back(path + "/" + it.key() + ": left out");
+            else jsonDifferences(it.value(), b[it.key()], path + "/" + it.key(), out);
+        }
+        for (auto it = b.begin(); it != b.end(); ++it)
+            if (!a.contains(it.key())) out.push_back(path + "/" + it.key() + ": added");
+    } else if (a.is_array()) {
+        if (a.size() != b.size()) out.push_back(path + ": " + std::to_string(a.size()) + " entries became " +
+                                                std::to_string(b.size()));
+        for (size_t i = 0; i < std::min(a.size(), b.size()); ++i)
+            jsonDifferences(a[i], b[i], path + "/" + std::to_string(i), out);
+    }
+}
+
+// KMidiTests --templates <dir> [--all]: opens every .kmt under dir and writes it back unchanged, reporting files
+// that can't be read and the settings the rewrite changes (the first five for each file, or all with --all). A check against templates other people made.
+static int checkTemplates(const std::string& dir, bool all) {
+    int files = 0, failed = 0, changed = 0;
+    Instrument none;
+    for (auto& entry : std::filesystem::recursive_directory_iterator(std::filesystem::path(std::u8string(dir.begin(), dir.end())))) {
+        auto u8 = entry.path().u8string();
+        std::string path(u8.begin(), u8.end());
+        if (!entry.is_regular_file() || entry.path().extension() != ".kmt") continue;
+        ++files;
+        try {
+            std::ifstream in(entry.path(), std::ios::binary);
+            std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+            if (text.rfind("\xEF\xBB\xBF", 0) == 0) text.erase(0, 3);
+            json original = json::parse(text);
+            json written = json::parse(writeKmt(parseKmt(text), none));
+            std::vector<std::string> diffs;
+            jsonDifferences(original, written, "", diffs);
+            if (!diffs.empty()) {
+                ++changed;
+                std::printf("CHANGED %s\n", path.c_str());
+                for (size_t i = 0; i < diffs.size() && (all || i < 5); ++i) std::printf("  %s\n", diffs[i].c_str());
+                if (!all && diffs.size() > 5) std::printf("  and %zu more\n", diffs.size() - 5);
+            }
+        } catch (const std::exception& e) {
+            ++failed;
+            std::printf("FAILED %s: %s\n", path.c_str(), e.what());
+        }
+    }
+    std::printf("%d templates, %d changed by writing back, %d failed\n", files, changed, failed);
+    return failed || changed ? 1 : 0;
+}
+
 int main(int argc, char** argv) {
     if (argc == 3 && std::string(argv[1]) == "--library") return checkLibrary(argv[2]);
+    if ((argc == 3 || (argc == 4 && std::string(argv[3]) == "--all")) && std::string(argv[1]) == "--templates")
+        return checkTemplates(argv[2], argc == 4);
     struct Test {
         const char* name;
         void (*run)();
     };
     for (const Test& test : {Test{"ins", testIns}, Test{"toml", testToml}, Test{"reabank", testReabank},
-                             Test{"layout", testLayout}, Test{"history", testHistory}, Test{"kmt", testKmt}}) {
+                             Test{"layout", testLayout}, Test{"history", testHistory}, Test{"kmt", testKmt},
+                             Test{"program change", testProgramChange}, Test{"stepping", testStepping},
+                             Test{"channels and zones", testChannelsAndZones}, Test{"templates", testTemplates},
+                             Test{"keeping templates", testKeepingTemplates}}) {
         try {
             test.run();
         } catch (const std::exception& e) {

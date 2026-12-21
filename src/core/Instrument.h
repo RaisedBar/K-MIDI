@@ -8,9 +8,11 @@
 
 namespace kmidi {
 
-enum class ParamKind { CC, RPN, NRPN };
+// Program is a program change: it has no number of its own (the number is always 0), as the value sent is the
+// program. Instrument files don't list it; programChangeParameter() makes one.
+enum class ParamKind { CC, RPN, NRPN, Program };
 
-// "CC", "RPN" or "NRPN"
+// "CC", "RPN", "NRPN" or "Program change"
 const char* kindName(ParamKind kind);
 
 struct ParamRef {
@@ -19,6 +21,9 @@ struct ParamRef {
     bool operator==(const ParamRef&) const = default;
     auto operator<=>(const ParamRef&) const = default;
 };
+
+// What a parameter sends, for people: "CC 74", "NRPN 1000" or "Program change"
+std::string sendsText(ParamRef ref);
 
 struct Parameter {
     ParamKind kind = ParamKind::CC;
@@ -45,6 +50,12 @@ enum class BankSelect { CC0_CC32 = 0, CC0 = 1, CC32 = 2, ProgramOnly = 3 };
 
 // A preset in bank number 'bank' (-1 for presets in no bank), with its bank select MSB/LSB filled in.
 Preset makePreset(BankSelect method, int bank, const std::string& bankName, int program, const std::string& name);
+
+struct Instrument;
+
+// The program change "parameter" offered for every instrument: programs 0 to 127, with the presets' names as the
+// names of their program numbers when no two presets share a number (so when there is only one bank).
+Parameter programChangeParameter(const Instrument& instrument);
 
 struct Instrument {
     std::string name;

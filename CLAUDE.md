@@ -9,7 +9,8 @@ change.
 A wxWidgets desktop program (C++, Windows and macOS) that makes MIDI templates (`.kmt` files) for Native
 Instruments Kontrol S MK3 keyboards. It reads an instrument definition, places the instrument's controllers (CCs)
 on the keyboard's knobs and buttons automatically, and lets the user rearrange and edit them before saving the
-template for Komplete Kontrol. It can also open an existing `.kmt` to change it.
+template for Komplete Kontrol. It can also open an existing `.kmt` to change it. Controls can send program changes
+and have their own MIDI channel, and the keyboard can be split between two channels, for two-part instruments.
 
 Input formats: Cakewalk `.ins`, Asp `.toml` (including virtual instruments, resolved from a library folder), REAPER
 `.reabank` (bank and preset names only), and `.kmt`.
@@ -28,8 +29,19 @@ the keyboard, and status changes are spoken.
   Announce and Accessibility files for screen readers per platform). README.md, section "Source code", describes
   each file.
 - Tests: `tests/Tests.cpp`, with data in `tests/data`.
-- `samples/kmt`: a template made by Komplete Kontrol (Korg opsix, from laserbeak/Komplete-Kontrol-MK3-Stuff on
-  GitHub). The `.kmt` format was worked out from it.
+- Templates posted in the NI forum's template sharing thread (https://community.native-instruments.com/discussion/34278):
+  on the main computer, the 67 zips (91 `.kmt` files) are in `C:\Users\tim\Downloads\kmt` (zips in `zips`,
+  templates in `extracted`), downloaded on 2026-12-21. They aren't in the repository because they are other
+  people's work. `KMidiTests --templates <folder> [--all]` opens each and reports what writing it back changes.
+- `templates/`: finished templates made with K-MIDI (UDO Super Gemini, whole keyboard and split). README.md,
+  section "Finished templates", describes them. They were generated once by a throwaway program using KMidiCore
+  (from the Asp definition `UDO/UDO Super Gemini.toml` in the Asp checkout), so to change them, open them in
+  K-MIDI and save. A test checks they read and write back byte for byte, so a change to the writer that changes
+  their bytes shows up there.
+- `samples/kmt`: templates made by Komplete Kontrol. The `.kmt` format was worked out from them. Korg opsix is
+  from laserbeak/Komplete-Kontrol-MK3-Stuff on GitHub. UDO Super 6 is from the NI forum's template sharing thread
+  (link under "Still to do") and shows program change buttons (`step` -1 and 1) and `trigger` buttons. It keeps
+  its Unix line endings, as posted.
 
 ## Building and testing
 
@@ -61,7 +73,31 @@ records the old path.
 
 ## Decisions
 
-- Only CCs are placed. Kontrol S MK3 templates can't send RPN or NRPN, so those are listed but not placed.
+- Only CCs and program changes are placed. Kontrol S MK3 templates can't send RPNs or NRPNs, so those are listed
+  but not placed. Program change is a pseudo-parameter (ParamKind::Program, number 0) that MainFrame puts first in
+  the parameters list; it can be on any number of controls, unlike CCs.
+- Each control has a channel: kTemplateChannel (-1) follows the template's channel, or 0-15. Placing a parameter
+  moves it only from a slot on the template's channel. The wheels, pedals and touch strip always follow the
+  template's channel. Reading a `.kmt`, the template's channel is the one most controls use.
+- Keyboard zones (Layout::zones) are contiguous, each ending at its upper_key, so a template can split but not
+  layer two channels. The zone dialog offers whole or split only; templates with more zones keep them.
+- Opening a template and saving it must not change it: all 91 posted templates write back unchanged
+  (`KMidiTests --templates`, checked 2026-12-21). Run that check after changing the reader or writer.
+- Controls K-MIDI can't edit (note_on, relative behaviours, CC 128 or channel 17, anything else unknown) are kept
+  as their JSON in Slot::kept and written back unchanged.
+- Empty slots read from a template keep their JSON in Slot::blank (`null`, or a "CC n" control with custom_label
+  false) and are written back as they were, on the slot's channel. Such a "CC n" control still sends its CC, so
+  if a parameter is placed on that CC and channel, the blank gets a spare CC instead, unless it already shared
+  the CC when read (Slot::blankShared; Komplete Kontrol's own spare buttons use CCs 112 to 119). Copied pages get
+  fresh blanks.
+- The wheels, pedals and touch strip follow the template's channel only where they were on it when read
+  (Layout::kmtBaseChannel). Page names (Page::name) and short rows (Page::knobsRead, buttonsRead) are kept. Unknown knob display modes (bipolar_int and so on) are kept in
+  Slot::otherDisplay, and custom_label is kept as read.
+- A button for a parameter with more than two named values steps through them; the step is the smallest that
+  lands in each value's band (Layout.cpp, stepThroughBands).
+- The colour names offered (Layout.cpp, kColours) are "" (the keyboard's default), the 17 used in templates
+  posted in the NI forum, including LightOrange and WarmYellow, and Black (480 posted buttons use it, seemingly
+  unlit). colourLabel gives the names shown: "The keyboard's default", "Light orange".
 - Kontrol S MK3 only. The MK2 stores templates in one settings file and isn't supported.
 - Templates are written to match Komplete Kontrol's own files byte for byte in structure and formatting. The
   sample `.kmt` keeps Windows line endings (`*.kmt -text` in .gitattributes) because the tests compare against it.
@@ -80,11 +116,40 @@ records the old path.
 
 ## Still to do
 
-- Program changes: presets are read from every format but not written, because no `.kmt` with a program change
-  button has been found to show the format. One saved by Komplete Kontrol would unblock this.
-- Colours other than Violet, Fuchsia, Red and Mint haven't been tested in Komplete Kontrol.
+- Test the UDO Super Gemini templates on the hardware. The user says the Super Gemini's lower part uses channel 1
+  and the upper part channel 2 (the manual says the base channel is the upper layer), and asked for this to be
+  tested. Also check that dual mode layers both sounds from notes on channel 1, that CCs on channel 2 edit the
+  upper layer, that Perf - and Perf + step through performances, and whether the performance settings respond on
+  channel 1.
+- Program changes in Komplete Kontrol: the format (`"program_change": {"midi_channel": n}` with the same behaviours
+  as a CC) comes from templates posted in the NI forum's template sharing thread
+  (https://community.native-instruments.com/discussion/34278); 39 of the 91 downloaded templates use it on buttons and 31 on knobs. No template
+  written by K-MIDI has been loaded into Komplete Kontrol yet. The thread
+  https://community.native-instruments.com/discussion/37781 has the forum's advice on step-down buttons.
+- Bank select isn't sent with program changes (forum posts do it with CC 0 and 32 buttons before a program change).
+- The new dialogs (Copy pages for another channel, Keyboard zones) and the Edit control dialog's new fields haven't
+  been tried with a screen reader yet.
 - New templates have no picture.
-- Label length isn't limited; the keyboard's displays may shorten long labels.
+- Label length isn't limited. kmtHelper (a web tool posted in the forum thread, zip 36 in the downloads) limits
+  control labels to 16 characters and the template name to 1-32; not confirmed with Komplete Kontrol.
+- Features found in the forum survey (2026-12-21) that K-MIDI can't make or edit, with how often the 91
+  templates use them:
+  - Knobs: `relative` (259 knobs, step 1 to 32) and `relative_offset` (1); display modes `bipolar_int` (413),
+    `bipolar_percent` (59), `gm_volume_db` (78), `bipolar_percent_50` (2).
+  - Buttons: `note_on` (3).
+  - Template: picture (`image_data`, a data URL of a 1280 by 212 WebP, PNG or JPEG; 74 templates),
+    `hide_template_name` (75), `midi_output_preference` (null for the keyboard's setting, `usb_priority`,
+    `din_priority`, `dual`).
+  - Keyboard zones: any number (some templates have one per key), `semitones_transpose` -60 to 60, `disable`,
+    their own colour, `priority` (`plugin` or `keyzone`), `velocity_curve` (null for the default, `soft1` to
+    `soft3`, `linear`, `hard1` to `hard3`).
+  - Wheels and touch strip: the pitch bend wheel can send a CC (11 templates) and the modulation wheel pitch
+    bend (1); `range` max goes up to 16383 for pitch bend; touch strip CC and range.
+  - Pedals: PedalExpression (continuous: CC, range, invert, swap_tip_ring), PedalSustain (switch with
+    mapping_tip and mapping_ring, gate, invert; or continuous), PedalAssign1 and 2 (null in every posted
+    template; kmtHelper offers off, continuous or switch).
+  - Some Chase Bliss templates use CC 128 on channel 17 on purpose, apparently for controls that send nothing;
+    K-MIDI reads them without error.
 - The Mac version builds and passes its tests in GitHub Actions but hasn't been tried on a Mac or with VoiceOver.
   Check that VoiceOver reads list rows, field names and announcements, and that Option+Left and Option+Right move
   a control.
