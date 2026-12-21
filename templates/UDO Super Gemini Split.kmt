@@ -3,7 +3,7 @@
     "hide_template_name": false,
     "keyboard_assignments": [
         {
-            "color": "Violet",
+            "color": "Mint",
             "disable": false,
             "midi_channel": 0,
             "priority": "plugin",
@@ -12,7 +12,7 @@
             "velocity_curve": null
         },
         {
-            "color": "Violet",
+            "color": "Red",
             "disable": false,
             "midi_channel": 1,
             "priority": "plugin",
@@ -232,7 +232,7 @@
                 },
                 {
                     "custom_label": true,
-                    "display_mode": "unipolar_int",
+                    "display_mode": "bipolar_int",
                     "label": "Low Detune",
                     "mapping": {
                         "assignment": {
@@ -251,7 +251,7 @@
                 },
                 {
                     "custom_label": true,
-                    "display_mode": "unipolar_int",
+                    "display_mode": "bipolar_int",
                     "label": "Perf Detune",
                     "mapping": {
                         "assignment": {
@@ -348,6 +348,46 @@
         },
         {
             "buttons": [
+                {
+                    "color": "Violet",
+                    "custom_label": true,
+                    "label": "Perf -",
+                    "mapping": {
+                        "assignment": {
+                            "program_change": {
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 63,
+                                "min": 0,
+                                "step": -1,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Violet",
+                    "custom_label": true,
+                    "label": "Perf +",
+                    "mapping": {
+                        "assignment": {
+                            "program_change": {
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 63,
+                                "min": 0,
+                                "step": 1,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
                 {
                     "color": "Mint",
                     "custom_label": false,
@@ -461,44 +501,6 @@
                             }
                         }
                     }
-                },
-                {
-                    "color": "Mint",
-                    "custom_label": false,
-                    "label": "CC 117",
-                    "mapping": {
-                        "assignment": {
-                            "cc": {
-                                "midi_cc_number": 117,
-                                "midi_channel": 0
-                            }
-                        },
-                        "behaviour": {
-                            "toggle": {
-                                "off": 0,
-                                "on": 127
-                            }
-                        }
-                    }
-                },
-                {
-                    "color": "Mint",
-                    "custom_label": false,
-                    "label": "CC 119",
-                    "mapping": {
-                        "assignment": {
-                            "cc": {
-                                "midi_cc_number": 119,
-                                "midi_channel": 0
-                            }
-                        },
-                        "behaviour": {
-                            "toggle": {
-                                "off": 0,
-                                "on": 127
-                            }
-                        }
-                    }
                 }
             ],
             "knobs": [
@@ -597,6 +599,44 @@
                     }
                 },
                 {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "U Level",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 7,
+                                "midi_channel": 1
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "L Level",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 7,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
                     "custom_label": false,
                     "display_mode": "unipolar_int",
                     "label": "CC 114",
@@ -604,44 +644,6 @@
                         "assignment": {
                             "cc": {
                                 "midi_cc_number": 114,
-                                "midi_channel": 0
-                            }
-                        },
-                        "behaviour": {
-                            "absolute": {
-                                "max": 127,
-                                "min": 0
-                            }
-                        }
-                    }
-                },
-                {
-                    "custom_label": false,
-                    "display_mode": "unipolar_int",
-                    "label": "CC 116",
-                    "mapping": {
-                        "assignment": {
-                            "cc": {
-                                "midi_cc_number": 116,
-                                "midi_channel": 0
-                            }
-                        },
-                        "behaviour": {
-                            "absolute": {
-                                "max": 127,
-                                "min": 0
-                            }
-                        }
-                    }
-                },
-                {
-                    "custom_label": false,
-                    "display_mode": "unipolar_int",
-                    "label": "CC 118",
-                    "mapping": {
-                        "assignment": {
-                            "cc": {
-                                "midi_cc_number": 118,
                                 "midi_channel": 0
                             }
                         },
@@ -886,7 +888,7 @@
                 },
                 {
                     "custom_label": true,
-                    "display_mode": "unipolar_int",
+                    "display_mode": "bipolar_int",
                     "label": "U DDS2 Tune",
                     "mapping": {
                         "assignment": {
@@ -905,7 +907,7 @@
                 },
                 {
                     "custom_label": true,
-                    "display_mode": "unipolar_int",
+                    "display_mode": "bipolar_int",
                     "label": "U Osc Mix",
                     "mapping": {
                         "assignment": {
@@ -1452,11 +1454,11 @@
                 {
                     "color": "Mint",
                     "custom_label": false,
-                    "label": "CC 88",
+                    "label": "CC 116",
                     "mapping": {
                         "assignment": {
                             "cc": {
-                                "midi_cc_number": 88,
+                                "midi_cc_number": 116,
                                 "midi_channel": 0
                             }
                         },
@@ -1847,7 +1849,7 @@
                 },
                 {
                     "custom_label": true,
-                    "display_mode": "unipolar_int",
+                    "display_mode": "bipolar_percent",
                     "label": "U Mod Amount",
                     "mapping": {
                         "assignment": {
@@ -1947,6 +1949,82 @@
                 {
                     "color": "Mint",
                     "custom_label": false,
+                    "label": "CC 117",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 117,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": false,
+                    "label": "CC 118",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 118,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": false,
+                    "label": "CC 119",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 119,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": false,
+                    "label": "CC 88",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 88,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": false,
                     "label": "CC 89",
                     "mapping": {
                         "assignment": {
@@ -1966,49 +2044,11 @@
                 {
                     "color": "Mint",
                     "custom_label": false,
-                    "label": "CC 90",
-                    "mapping": {
-                        "assignment": {
-                            "cc": {
-                                "midi_cc_number": 90,
-                                "midi_channel": 0
-                            }
-                        },
-                        "behaviour": {
-                            "toggle": {
-                                "off": 0,
-                                "on": 127
-                            }
-                        }
-                    }
-                },
-                {
-                    "color": "Mint",
-                    "custom_label": false,
                     "label": "CC 15",
                     "mapping": {
                         "assignment": {
                             "cc": {
                                 "midi_cc_number": 15,
-                                "midi_channel": 0
-                            }
-                        },
-                        "behaviour": {
-                            "toggle": {
-                                "off": 0,
-                                "on": 127
-                            }
-                        }
-                    }
-                },
-                {
-                    "color": "Mint",
-                    "custom_label": false,
-                    "label": "CC 102",
-                    "mapping": {
-                        "assignment": {
-                            "cc": {
-                                "midi_cc_number": 102,
                                 "midi_channel": 0
                             }
                         },
@@ -2047,44 +2087,6 @@
                         "assignment": {
                             "cc": {
                                 "midi_cc_number": 113,
-                                "midi_channel": 0
-                            }
-                        },
-                        "behaviour": {
-                            "toggle": {
-                                "off": 0,
-                                "on": 127
-                            }
-                        }
-                    }
-                },
-                {
-                    "color": "Mint",
-                    "custom_label": false,
-                    "label": "CC 115",
-                    "mapping": {
-                        "assignment": {
-                            "cc": {
-                                "midi_cc_number": 115,
-                                "midi_channel": 0
-                            }
-                        },
-                        "behaviour": {
-                            "toggle": {
-                                "off": 0,
-                                "on": 127
-                            }
-                        }
-                    }
-                },
-                {
-                    "color": "Mint",
-                    "custom_label": false,
-                    "label": "CC 117",
-                    "mapping": {
-                        "assignment": {
-                            "cc": {
-                                "midi_cc_number": 117,
                                 "midi_channel": 0
                             }
                         },
@@ -2176,7 +2178,7 @@
                 },
                 {
                     "custom_label": true,
-                    "display_mode": "unipolar_int",
+                    "display_mode": "bipolar_int",
                     "label": "U Pan",
                     "mapping": {
                         "assignment": {
@@ -2196,49 +2198,49 @@
                 {
                     "custom_label": false,
                     "display_mode": "unipolar_int",
+                    "label": "CC 90",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 90,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": false,
+                    "display_mode": "unipolar_int",
+                    "label": "CC 102",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 102,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": false,
+                    "display_mode": "unipolar_int",
                     "label": "CC 112",
                     "mapping": {
                         "assignment": {
                             "cc": {
                                 "midi_cc_number": 112,
-                                "midi_channel": 0
-                            }
-                        },
-                        "behaviour": {
-                            "absolute": {
-                                "max": 127,
-                                "min": 0
-                            }
-                        }
-                    }
-                },
-                {
-                    "custom_label": false,
-                    "display_mode": "unipolar_int",
-                    "label": "CC 114",
-                    "mapping": {
-                        "assignment": {
-                            "cc": {
-                                "midi_cc_number": 114,
-                                "midi_channel": 0
-                            }
-                        },
-                        "behaviour": {
-                            "absolute": {
-                                "max": 127,
-                                "min": 0
-                            }
-                        }
-                    }
-                },
-                {
-                    "custom_label": false,
-                    "display_mode": "unipolar_int",
-                    "label": "CC 116",
-                    "mapping": {
-                        "assignment": {
-                            "cc": {
-                                "midi_cc_number": 116,
                                 "midi_channel": 0
                             }
                         },
@@ -2483,7 +2485,7 @@
                 },
                 {
                     "custom_label": true,
-                    "display_mode": "unipolar_int",
+                    "display_mode": "bipolar_int",
                     "label": "L DDS2 Tune",
                     "mapping": {
                         "assignment": {
@@ -2502,7 +2504,7 @@
                 },
                 {
                     "custom_label": true,
-                    "display_mode": "unipolar_int",
+                    "display_mode": "bipolar_int",
                     "label": "L Osc Mix",
                     "mapping": {
                         "assignment": {
@@ -3049,11 +3051,11 @@
                 {
                     "color": "Mint",
                     "custom_label": false,
-                    "label": "CC 118",
+                    "label": "CC 114",
                     "mapping": {
                         "assignment": {
                             "cc": {
-                                "midi_cc_number": 118,
+                                "midi_cc_number": 114,
                                 "midi_channel": 0
                             }
                         },
@@ -3444,7 +3446,7 @@
                 },
                 {
                     "custom_label": true,
-                    "display_mode": "unipolar_int",
+                    "display_mode": "bipolar_percent",
                     "label": "L Mod Amount",
                     "mapping": {
                         "assignment": {
@@ -3544,6 +3546,82 @@
                 {
                     "color": "Mint",
                     "custom_label": false,
+                    "label": "CC 115",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 115,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": false,
+                    "label": "CC 116",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 116,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": false,
+                    "label": "CC 117",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 117,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": false,
+                    "label": "CC 118",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 118,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": false,
                     "label": "CC 119",
                     "mapping": {
                         "assignment": {
@@ -3563,49 +3641,11 @@
                 {
                     "color": "Mint",
                     "custom_label": false,
-                    "label": "CC 88",
-                    "mapping": {
-                        "assignment": {
-                            "cc": {
-                                "midi_cc_number": 88,
-                                "midi_channel": 0
-                            }
-                        },
-                        "behaviour": {
-                            "toggle": {
-                                "off": 0,
-                                "on": 127
-                            }
-                        }
-                    }
-                },
-                {
-                    "color": "Mint",
-                    "custom_label": false,
                     "label": "CC 89",
                     "mapping": {
                         "assignment": {
                             "cc": {
                                 "midi_cc_number": 89,
-                                "midi_channel": 0
-                            }
-                        },
-                        "behaviour": {
-                            "toggle": {
-                                "off": 0,
-                                "on": 127
-                            }
-                        }
-                    }
-                },
-                {
-                    "color": "Mint",
-                    "custom_label": false,
-                    "label": "CC 90",
-                    "mapping": {
-                        "assignment": {
-                            "cc": {
-                                "midi_cc_number": 90,
                                 "midi_channel": 0
                             }
                         },
@@ -3644,44 +3684,6 @@
                         "assignment": {
                             "cc": {
                                 "midi_cc_number": 103,
-                                "midi_channel": 0
-                            }
-                        },
-                        "behaviour": {
-                            "toggle": {
-                                "off": 0,
-                                "on": 127
-                            }
-                        }
-                    }
-                },
-                {
-                    "color": "Mint",
-                    "custom_label": false,
-                    "label": "CC 113",
-                    "mapping": {
-                        "assignment": {
-                            "cc": {
-                                "midi_cc_number": 113,
-                                "midi_channel": 0
-                            }
-                        },
-                        "behaviour": {
-                            "toggle": {
-                                "off": 0,
-                                "on": 127
-                            }
-                        }
-                    }
-                },
-                {
-                    "color": "Mint",
-                    "custom_label": false,
-                    "label": "CC 115",
-                    "mapping": {
-                        "assignment": {
-                            "cc": {
-                                "midi_cc_number": 115,
                                 "midi_channel": 0
                             }
                         },
@@ -3773,7 +3775,7 @@
                 },
                 {
                     "custom_label": true,
-                    "display_mode": "unipolar_int",
+                    "display_mode": "bipolar_int",
                     "label": "L Pan",
                     "mapping": {
                         "assignment": {
@@ -3793,49 +3795,49 @@
                 {
                     "custom_label": false,
                     "display_mode": "unipolar_int",
+                    "label": "CC 88",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 88,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": false,
+                    "display_mode": "unipolar_int",
+                    "label": "CC 90",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 90,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": false,
+                    "display_mode": "unipolar_int",
                     "label": "CC 102",
                     "mapping": {
                         "assignment": {
                             "cc": {
                                 "midi_cc_number": 102,
-                                "midi_channel": 0
-                            }
-                        },
-                        "behaviour": {
-                            "absolute": {
-                                "max": 127,
-                                "min": 0
-                            }
-                        }
-                    }
-                },
-                {
-                    "custom_label": false,
-                    "display_mode": "unipolar_int",
-                    "label": "CC 112",
-                    "mapping": {
-                        "assignment": {
-                            "cc": {
-                                "midi_cc_number": 112,
-                                "midi_channel": 0
-                            }
-                        },
-                        "behaviour": {
-                            "absolute": {
-                                "max": 127,
-                                "min": 0
-                            }
-                        }
-                    }
-                },
-                {
-                    "custom_label": false,
-                    "display_mode": "unipolar_int",
-                    "label": "CC 114",
-                    "mapping": {
-                        "assignment": {
-                            "cc": {
-                                "midi_cc_number": 114,
                                 "midi_channel": 0
                             }
                         },

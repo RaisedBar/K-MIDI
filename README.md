@@ -669,14 +669,19 @@ display says which layer a control is for:
 - Pages 1 and 2, the performance, on channel 1: buttons "Perf -" and "Perf +" step down and up through the
   performances of group A (program changes 0 to 63, as group B has been reported not to respond to program
   changes), a knob "Perf" (page 2, knob 5) chooses any of them, and the performance settings: tempo, portamento,
-  detune, LFO 2, the layer and oscillator selectors, octave and bender amounts.
+  detune, LFO 2, the layer and oscillator selectors, octave and bender amounts. Page 2 also has "U Level" and "L
+  Level" (knobs 6 and 7), each layer's level, to balance a dual or split performance, and Perf - and Perf + again
+  beside the Perf knob.
 - Pages 3 to 7, the upper layer, on channel 2: oscillators; filter and amplifier with the voice settings;
   envelopes, LFO 1 shape, chorus, delay freeze and manual mode; LFO 1, holds and the arpeggiator; delay and
   output.
 - Pages 8 to 12, the lower layer, on channel 1, laid out the same way as the upper layer.
 
 Selectors with named settings (waveforms, ranges, modes) are buttons that step through the settings, one press
-for each. Manual mode is a button that sends 64. The parameters and their settings are from the Asp instrument
+for each. Manual mode is a button that sends 64. Settings centred on the middle of their range show their value
+either side of the middle: the detunes, DDS 2 tune, oscillator mix and pan as -64 to 63, and the modulation amount
+as -100 to 100 percent, as the synth's manual describes it. In the split template, the lower part's keys are mint,
+like the lower layer's buttons, and the upper part's keys red, like the upper layer's. The parameters and their settings are from the Asp instrument
 definition `UDO/UDO Super Gemini.toml`, written from UDO's manual, and the page grouping follows the synth's front
 panel.
 
