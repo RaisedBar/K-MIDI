@@ -21,6 +21,7 @@ Narrator), and every command can be reached from the keyboard.
 - [Instruments with two parts](#instruments-with-two-parts)
 - [Keyboard zones](#keyboard-zones)
 - [Wheels, touch strip and pedals](#wheels-touch-strip-and-pedals)
+- [Picture and MIDI output](#picture-and-midi-output)
 - [Finished templates](#finished-templates)
 - [Instrument file formats](#instrument-file-formats)
 - [Screen reader support](#screen-reader-support)
@@ -262,7 +263,9 @@ The window's title is the template's name, with "(changed)" after it when there 
    out the whole template again, after asking; it keeps the template's name, channel, colour and keyboard zones.
    **Copy pages for another channel** and **Keyboard zones** are for instruments with two parts: see
    [Instruments with two parts](#instruments-with-two-parts). **Wheels, touch strip and pedals** sets what those
-   send: see [Wheels, touch strip and pedals](#wheels-touch-strip-and-pedals).
+   send: see [Wheels, touch strip and pedals](#wheels-touch-strip-and-pedals). **Picture and MIDI output** sets
+   the template's picture and the MIDI connection it sends from: see
+   [Picture and MIDI output](#picture-and-midi-output).
 5. **Undo** a change with Edit > Undo (Ctrl+Z), and redo it with Edit > Redo (Ctrl+Y). See
    [Undo and redo](#undo-and-redo).
 6. **Set the template's name, MIDI channel and colour** at the top of the window.
@@ -320,6 +323,7 @@ shortcuts) lists the most-used shortcuts. See [Help](#help).
 | Copy pages for another channel... | |
 | Keyboard zones... | |
 | Wheels, touch strip and pedals... | |
+| Picture and MIDI output... | |
 
 **Help**
 
@@ -530,7 +534,8 @@ pedals with Layout > Wheels, touch strip and pedals:
 - Expression pedal: CC 11, 0 to 127
 - Sustain pedal: CC 64 on the tip and CC 65 on the ring
 - The two assignable pedal inputs: unassigned
-- The template name is shown, and the template has no picture
+- The template name is shown, the template has no picture, and it sends from the MIDI connection set on the
+  keyboard (until you change these with Layout > Picture and MIDI output)
 
 The wheels, pedals and touch strip send on the template's MIDI channel unless you give them channels of their
 own, and so do keyboard zones that use the template's channel.
@@ -630,6 +635,22 @@ kept as you move between them. OK saves them all, and Undo takes them back.
 
 A controller that an opened template sets up in a way K-MIDI doesn't know is listed as "kept as in the template"
 and can't be changed. Only the controllers you change are rewritten.
+
+## Picture and MIDI output
+
+Layout > Picture and MIDI output sets:
+
+- **Picture** (Alt+U): a read-only box saying whether the template has a picture, e.g. "PNG, 1280 by 212 pixels"
+  or "None". Komplete Kontrol shows the picture on the keyboard's displays.
+- **Choose picture** (Alt+P) chooses a PNG, JPEG or WebP file, which is stored in the template. Komplete Kontrol
+  expects 1280 by 212 pixels; a picture of another size can be used after a question, but is stretched to fit.
+  **Remove picture** (Alt+R) removes it.
+- **Hide the template name over the picture** (Alt+H), for a picture that shows the name itself.
+- **Send MIDI from** (Alt+M): *The keyboard's setting*, *USB only*, *The MIDI socket only*, or *Both USB and the
+  MIDI socket*.
+
+OK saves the changes, and Undo takes them back. A template opened from a `.kmt` file keeps its picture and these
+settings until you change them.
 
 ## Finished templates
 
@@ -797,7 +818,6 @@ control in the template controls list.
   posted, not checked by loading a template K-MIDI wrote.
 - **Notes and relative knobs are untested.** Few posted templates use them, so what a note button's toggle
   setting does, and which of the two relative modes an instrument expects, haven't been checked on a keyboard.
-- **Picture.** New templates have no picture. A template opened from a `.kmt` file keeps its picture.
 - **Label length.** The keyboard's displays may shorten long labels. K-MIDI doesn't limit their length,
   so edit any that are too long.
 - Switching a control between knob and button resets its range and behaviour.
@@ -821,7 +841,8 @@ src/app/             the wxWidgets program
   App.cpp            start-up and command line
   MainFrame.*        the main window, menus and commands
   SlotDialog.*       the Edit control dialog
-  LayoutDialogs.*    the Copy pages for another channel, Keyboard zones, and Wheels, touch strip and pedals dialogs
+  LayoutDialogs.*    the Copy pages for another channel, Keyboard zones, Wheels, touch strip and pedals, and
+                     Picture and MIDI output dialogs
   TableView.*        the lists: a Windows list view, or a native table (wxDataViewCtrl) on macOS
   ContextHelp.*      F1 help: shows each control's help in a web view (wxWebView), or a text box without one
   HelpTexts.cpp      the help texts and the keyboard shortcut list
@@ -867,6 +888,7 @@ test files are copied from Asp's tests.
 - note buttons and relative knobs read, written and placed
 - the wheels, touch strip and pedals read and set, with only the ones changed rewritten
 - keyboard zones split and joined, and their settings written, read back and kept
+- picture sizes read from PNG, JPEG and WebP files, and the picture, hide-name and MIDI output settings set
 - channels and keyboard zones: copying pages for another channel, placing and switching controls on other
   channels, splitting the keyboard, and controls K-MIDI can't edit being kept as they were
 - the finished templates in `templates/` read and write back byte for byte

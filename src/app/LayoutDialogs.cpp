@@ -2,6 +2,9 @@
 
 #include <algorithm>
 #include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
 
 #include <wx/button.h>
 #include <wx/checkbox.h>
@@ -10,6 +13,8 @@
 #include <wx/msgdlg.h>
 #include <wx/sizer.h>
 #include <wx/spinctrl.h>
+#include <wx/textctrl.h>
+#include <wx/filedlg.h>
 #include <wx/stattext.h>
 
 #include "Announce.h"
@@ -278,6 +283,102 @@ void KeyboardDialog::onJoin() {
 }
 
 bool KeyboardDialog::TransferDataFromWindow() { return save(shown_); }
+
+// ---- Picture and MIDI output --------------------------------------------------------------------
+
+TemplateOptionsDialog::TemplateOptionsDialog(wxWindow* parent, const TemplateOptions& options)
+    : wxDialog(parent, wxID_ANY, "Picture and MIDI output"), options_(options) {
+    auto* top = new wxBoxSizer(wxVERTICAL);
+    auto* grid = new wxFlexGridSizer(2, 6, 10);
+    grid->AddGrowableCol(1);
+    picture_ = addRow(this, grid, "Pict&ure:",
+                      new wxTextCtrl(this, wxID_ANY, wxEmptyString, wxDefaultPosition, wxSize(300, -1), wxTE_READONLY));
+    grid->AddSpacer(0);
+    auto* buttons = new wxBoxSizer(wxHORIZONTAL);
+    auto* choose = new wxButton(this, wxID_ANY, "Choose &picture...");
+    remove_ = new wxButton(this, wxID_ANY, "&Remove picture");
+    buttons->Add(choose, 0, wxRIGHT, 10);
+    buttons->Add(remove_);
+    grid->Add(buttons);
+    grid->AddSpacer(0);
+    hideName_ = new wxCheckBox(this, wxID_ANY, "&Hide the template name over the picture");
+    hideName_->SetValue(options_.hideName);
+    grid->Add(hideName_);
+    midiOutput_ = addRow(this, grid, "Send &MIDI from:", new wxChoice(this, wxID_ANY));
+    outputNames_ = {"", "usb_priority", "din_priority", "dual"};
+    for (const char* label : {"The keyboard's setting", "USB only", "The MIDI socket only", "Both USB and the MIDI socket"})
+        midiOutput_->Append(label);
+    auto known = std::find(outputNames_.begin(), outputNames_.end(), options_.midiOutput);
+    if (known == outputNames_.end()) {
+        outputNames_.push_back(options_.midiOutput);
+        midiOutput_->Append(wxString::FromUTF8("As in the template (" + options_.midiOutput + ")"));
+        known = outputNames_.end() - 1;
+    }
+    midiOutput_->SetSelection(static_cast<int>(known - outputNames_.begin()));
+
+    help::set(picture_, "Picture", help::kOptionsPicture);
+    help::set(choose, "Choose picture", help::kOptionsChoose);
+    help::set(remove_, "Remove picture", help::kOptionsRemove);
+    help::set(hideName_, "Hide the template name over the picture", help::kOptionsHideName);
+    help::set(midiOutput_, "Send MIDI from", help::kOptionsMidiOutput);
+    choose->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { onChoose(); });
+    remove_->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
+        options_.picture.clear();
+        showPicture();
+        a11y::announce(this, "Picture removed.");
+    });
+
+    top->Add(grid, 1, wxEXPAND | wxALL, 10);
+    finish(this, top, help::kOptionsDialog);
+    showPicture();
+    choose->SetFocus();
+}
+
+void TemplateOptionsDialog::showPicture() {
+    if (options_.picture.empty()) {
+        picture_->ChangeValue("None");
+    } else if (auto info = dataUrlPictureInfo(options_.picture)) {
+        picture_->ChangeValue(wxString::Format("%s, %d by %d pixels", wxString(info->format), info->width, info->height));
+    } else {
+        picture_->ChangeValue("A picture K-MIDI can't read, kept as it is");
+    }
+    remove_->Enable(!options_.picture.empty());
+}
+
+void TemplateOptionsDialog::onChoose() {
+    wxFileDialog dialog(this, "Choose a picture for the template", wxEmptyString, wxEmptyString,
+                        "Pictures (*.png;*.jpg;*.jpeg;*.webp)|*.png;*.jpg;*.jpeg;*.webp|All files (*.*)|*.*",
+                        wxFD_OPEN | wxFD_FILE_MUST_EXIST);
+    if (dialog.ShowModal() != wxID_OK) return;
+    std::string path = dialog.GetPath().utf8_string();
+    std::ifstream in(std::filesystem::path(std::u8string(path.begin(), path.end())), std::ios::binary);
+    std::string bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    auto info = pictureInfo(bytes);
+    if (!in.good() && !in.eof()) info.reset();
+    if (!info) {
+        wxMessageBox(wxString::Format("%s isn't a PNG, JPEG or WebP picture that K-MIDI can read. Choose a picture "
+                                      "in one of those formats.",
+                                      dialog.GetFilename()),
+                     GetTitle(), wxOK | wxICON_WARNING, this);
+        return;
+    }
+    if ((info->width != kPictureWidth || info->height != kPictureHeight) &&
+        wxMessageBox(wxString::Format("The picture is %d by %d pixels. Komplete Kontrol expects %d by %d, and "
+                                      "stretches other sizes to fit, which may not look right. Use it anyway?",
+                                      info->width, info->height, kPictureWidth, kPictureHeight),
+                     GetTitle(), wxYES_NO | wxICON_QUESTION, this) != wxYES)
+        return;
+    options_.picture = pictureDataUrl(bytes, *info);
+    showPicture();
+    a11y::announce(this, "Picture chosen: " + picture_->GetValue() + ".");
+}
+
+TemplateOptions TemplateOptionsDialog::options() const {
+    TemplateOptions o = options_;
+    o.hideName = hideName_->GetValue();
+    if (int i = midiOutput_->GetSelection(); i >= 0 && i < static_cast<int>(outputNames_.size())) o.midiOutput = outputNames_[i];
+    return o;
+}
 
 // ---- Wheels, touch strip and pedals --------------------------------------------------------------
 

@@ -117,6 +117,8 @@ records the old path.
   sample `.kmt` keeps Windows line endings (`*.kmt -text` in .gitattributes) because the tests compare against it.
   Shell scripts are kept with Unix line endings.
 - Empty controls get CCs the instrument doesn't use.
+- The picture, hide-name and MIDI output settings are edited through TemplateOptions (Kmt.h: readOptions,
+  setOptions) on Layout::kmtBase, like the controllers; settings a template leaves out stay out until changed.
 - Lists: a Windows list view on Windows. On macOS, wxDataViewCtrl, because wxWidgets draws its own list view there
   and VoiceOver can't read it. The CMake option `KMIDI_TABLE_USE_DATAVIEW=ON` tries the Mac list code on Windows.
 - F1 help follows 3wx (src/app/ContextHelp.*): each control is registered with help::set, groups of controls
@@ -141,28 +143,18 @@ records the old path.
   written by K-MIDI has been loaded into Komplete Kontrol yet. The thread
   https://community.native-instruments.com/discussion/37781 has the forum's advice on step-down buttons.
 - Bank select isn't sent with program changes (forum posts do it with CC 0 and 32 buttons before a program change).
-- The new dialogs (Copy pages for another channel, Keyboard zones, Wheels, touch strip and pedals) and the Edit
+- The new dialogs (Copy pages for another channel, Keyboard zones, Wheels, touch strip and pedals, Picture and
+  MIDI output) and the Edit
   control dialog's new fields haven't been tried with a screen reader yet. In the controllers dialog, check that
   the Tip CC number and Tip MIDI channel names are read after their labels change for a switch pedal.
-- On the keyboard: what a note button's toggle (or other) behaviour does with the note; how relative and
-  relative_offset differ (probably two's complement and offset 64, unconfirmed); what bipolar_percent_50 shows.
-- New templates have no picture.
 - Label length isn't limited. kmtHelper (a web tool posted in the forum thread, zip 36 in the downloads) limits
   control labels to 16 characters and the template name to 1-32; not confirmed with Komplete Kontrol.
-- Features found in the forum survey (2026-12-21) that K-MIDI can't make or edit, with how often the 91
-  templates use them:
-  - (Now offered: knob display modes; `relative` (259 knobs, step 1 to 32, 256 of them in the Cubase template)
-    and `relative_offset` (1); note buttons (3, all in the Behringer Wave template, as page placeholders, with a
-    toggle 0/127 behaviour whose effect on a note isn't known).)
-  - Template: picture (`image_data`, a data URL of a 1280 by 212 WebP, PNG or JPEG; 74 templates),
-    `hide_template_name` (75), `midi_output_preference` (null for the keyboard's setting, `usb_priority`,
-    `din_priority`, `dual`).
-  - (Now offered: keyboard zones, any number, with transposition, colour, velocity curve, priority and turning a
-    zone off. What priority does isn't known.)
-  - (Now offered: the wheels, touch strip and pedals, including pitch bend on either wheel and the two
-    assignable pedal sockets, which no posted template uses.)
-  - Some Chase Bliss templates use CC 128 on channel 17 on purpose, apparently for controls that send nothing;
-    K-MIDI reads them without error.
+- Every feature found in the forum survey (2026-12-21, 91 templates) can now be made and edited: knob display modes,
+  relative knobs, note buttons, the keyboard's default colour and Black, keyboard zones with their settings, the
+  wheels, touch strip and pedals, the picture, hiding the name, and the MIDI output. Still unknown, to check on
+  the keyboard: what zone priority does, what a note button's toggle behaviour does, how relative and
+  relative_offset differ, and what bipolar_percent_50 shows. Some Chase Bliss templates use CC 128 on channel 17
+  on purpose, apparently for controls that send nothing; K-MIDI keeps them.
 - The Mac version builds and passes its tests in GitHub Actions but hasn't been tried on a Mac or with VoiceOver.
   Check that VoiceOver reads list rows, field names and announcements, and that Option+Left and Option+Right move
   a control.

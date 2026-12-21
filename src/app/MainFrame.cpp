@@ -48,6 +48,7 @@ enum {
     ID_CopyPages,
     ID_Keyboard,
     ID_Controllers,
+    ID_TemplateOptions,
     ID_ContextHelp,
     ID_Shortcuts,
 };
@@ -115,9 +116,12 @@ MainFrame::MainFrame() : wxFrame(nullptr, wxID_ANY, "K-MIDI", wxDefaultPosition,
     layoutMenu->AppendSeparator();
     layoutMenu->Append(ID_CopyPages, "&Copy pages for another channel...",
                        "Add copies of pages that send on another MIDI channel, for an instrument with two parts");
-    layoutMenu->Append(ID_Keyboard, "&Keyboard zones...", "Use the whole keyboard, or split it between two channels");
+    layoutMenu->Append(ID_Keyboard, "&Keyboard zones...",
+                       "Split the keyboard into zones, each with its own channel, transposition and colour");
     layoutMenu->Append(ID_Controllers, "&Wheels, touch strip and pedals...",
                        "Set what the wheels, touch strip and pedals send");
+    layoutMenu->Append(ID_TemplateOptions, "P&icture and MIDI output...",
+                       "Set the template's picture, and which MIDI connection it sends from");
 
     auto* helpMenu = new wxMenu;
     helpMenu->Append(ID_ContextHelp, "&Help for the current item\tF1",
@@ -237,6 +241,7 @@ MainFrame::MainFrame() : wxFrame(nullptr, wxID_ANY, "K-MIDI", wxDefaultPosition,
     Bind(wxEVT_MENU, [this](wxCommandEvent&) { onCopyPages(); }, ID_CopyPages);
     Bind(wxEVT_MENU, [this](wxCommandEvent&) { onKeyboard(); }, ID_Keyboard);
     Bind(wxEVT_MENU, [this](wxCommandEvent&) { onControllers(); }, ID_Controllers);
+    Bind(wxEVT_MENU, [this](wxCommandEvent&) { onTemplateOptions(); }, ID_TemplateOptions);
     Bind(wxEVT_MENU, [this](wxCommandEvent&) {
         wxWindow* focus = wxWindow::FindFocus();
         help::show(focus ? focus : this, this);
@@ -748,6 +753,16 @@ void MainFrame::onControllers() {
     setControllers(layout_, dialog.controllers());
     recordChange("Change wheels, touch strip and pedals", before, selectedSlot());
     say("The wheels, touch strip and pedals are changed.");
+}
+
+void MainFrame::onTemplateOptions() {
+    TemplateOptions current = readOptions(layout_);
+    TemplateOptionsDialog dialog(this, current);
+    if (dialog.ShowModal() != wxID_OK || dialog.options() == current) return;
+    kmidi::Layout before = layout_;
+    setOptions(layout_, dialog.options());
+    recordChange("Change picture and MIDI output", before, selectedSlot());
+    say("The picture and MIDI output are changed.");
 }
 
 std::string MainFrame::keyboardText() const {

@@ -2,6 +2,7 @@
 // indents, keys in alphabetical order. See samples/kmt for a template made by Komplete Kontrol.
 #pragma once
 
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -58,6 +59,31 @@ struct Controllers {
     PedalSettings sustain, expression, assign1, assign2;
     bool operator==(const Controllers&) const = default;
 };
+
+// A picture's format and size, worked out from its file's first bytes
+struct PictureInfo {
+    std::string format;  // "PNG", "JPEG" or "WebP"
+    int width = 0;
+    int height = 0;
+};
+constexpr int kPictureWidth = 1280, kPictureHeight = 212;  // the size Komplete Kontrol expects
+// The format and size of a PNG, JPEG or WebP file's bytes, or nothing if it isn't one
+std::optional<PictureInfo> pictureInfo(const std::string& bytes);
+// A picture file's bytes as a data URL, as .kmt image_data holds it: "data:image/png;base64,..."
+std::string pictureDataUrl(const std::string& bytes, const PictureInfo& info);
+// The format and size of a data URL's picture, or nothing if it can't be read
+std::optional<PictureInfo> dataUrlPictureInfo(const std::string& dataUrl);
+
+// The template's picture, whether its name is hidden over the picture, and the MIDI port it sends from
+struct TemplateOptions {
+    std::string picture;     // the data URL; "" for none
+    bool hideName = false;
+    std::string midiOutput;  // "" for the keyboard's setting, or usb_priority, din_priority, dual
+    bool operator==(const TemplateOptions&) const = default;
+};
+TemplateOptions readOptions(const Layout& layout);
+// Sets them in the layout (in kmtBase); those not changed are left as they were
+void setOptions(Layout& layout, const TemplateOptions& options);
 
 // The layout's wheels, touch strip and pedals: as in the template it was opened from, or as in a new template
 Controllers readControllers(const Layout& layout);

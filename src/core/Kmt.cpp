@@ -1,6 +1,7 @@
 #include "Kmt.h"
 
 #include <algorithm>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <map>
@@ -602,6 +603,124 @@ const json& child(const json& node, const char* a, const char* b) {
 }
 
 }  // namespace
+
+namespace {
+
+const char kBase64[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+std::string base64Encode(const std::string& bytes) {
+    std::string out;
+    out.reserve((bytes.size() + 2) / 3 * 4);
+    for (size_t i = 0; i < bytes.size(); i += 3) {
+        unsigned n = static_cast<unsigned char>(bytes[i]) << 16;
+        if (i + 1 < bytes.size()) n |= static_cast<unsigned char>(bytes[i + 1]) << 8;
+        if (i + 2 < bytes.size()) n |= static_cast<unsigned char>(bytes[i + 2]);
+        out += kBase64[(n >> 18) & 63];
+        out += kBase64[(n >> 12) & 63];
+        out += i + 1 < bytes.size() ? kBase64[(n >> 6) & 63] : '=';
+        out += i + 2 < bytes.size() ? kBase64[n & 63] : '=';
+    }
+    return out;
+}
+
+std::string base64Decode(const std::string& text) {
+    std::string out;
+    unsigned n = 0;
+    int bits = 0;
+    for (char c : text) {
+        const char* at = c ? std::strchr(kBase64, c) : nullptr;
+        if (!at) continue;  // padding, line breaks
+        n = (n << 6) | static_cast<unsigned>(at - kBase64);
+        bits += 6;
+        if (bits >= 8) {
+            bits -= 8;
+            out += static_cast<char>((n >> bits) & 0xFF);
+        }
+    }
+    return out;
+}
+
+unsigned byteAt(const std::string& s, size_t i) { return i < s.size() ? static_cast<unsigned char>(s[i]) : 0; }
+unsigned bigEndian16(const std::string& s, size_t i) { return byteAt(s, i) << 8 | byteAt(s, i + 1); }
+unsigned littleEndian16(const std::string& s, size_t i) { return byteAt(s, i) | byteAt(s, i + 1) << 8; }
+unsigned littleEndian24(const std::string& s, size_t i) { return littleEndian16(s, i) | byteAt(s, i + 2) << 16; }
+
+}  // namespace
+
+std::optional<PictureInfo> pictureInfo(const std::string& b) {
+    if (b.size() >= 24 && b.compare(0, 8, "\x89PNG\r\n\x1a\n") == 0)
+        return PictureInfo{"PNG", static_cast<int>(bigEndian16(b, 16) << 16 | bigEndian16(b, 18)),
+                           static_cast<int>(bigEndian16(b, 20) << 16 | bigEndian16(b, 22))};
+    if (b.size() >= 30 && b.compare(0, 4, "RIFF") == 0 && b.compare(8, 4, "WEBP") == 0) {
+        std::string chunk = b.substr(12, 4);
+        if (chunk == "VP8 ")
+            return PictureInfo{"WebP", static_cast<int>(littleEndian16(b, 26) & 0x3FFF),
+                               static_cast<int>(littleEndian16(b, 28) & 0x3FFF)};
+        if (chunk == "VP8L") {
+            unsigned bits = byteAt(b, 21) | byteAt(b, 22) << 8 | byteAt(b, 23) << 16 | byteAt(b, 24) << 24;
+            return PictureInfo{"WebP", static_cast<int>((bits & 0x3FFF) + 1), static_cast<int>(((bits >> 14) & 0x3FFF) + 1)};
+        }
+        if (chunk == "VP8X")
+            return PictureInfo{"WebP", static_cast<int>(littleEndian24(b, 24) + 1),
+                               static_cast<int>(littleEndian24(b, 27) + 1)};
+        return std::nullopt;
+    }
+    if (b.size() >= 4 && byteAt(b, 0) == 0xFF && byteAt(b, 1) == 0xD8) {
+        // Walk the JPEG's segments to the frame header (SOF0 to SOF15, except DHT, JPG and DAC)
+        size_t i = 2;
+        while (i + 9 < b.size()) {
+            if (byteAt(b, i) != 0xFF) return std::nullopt;
+            unsigned marker = byteAt(b, i + 1);
+            if (marker == 0xFF) {
+                ++i;
+                continue;
+            }
+            if (marker >= 0xC0 && marker <= 0xCF && marker != 0xC4 && marker != 0xC8 && marker != 0xCC)
+                return PictureInfo{"JPEG", static_cast<int>(bigEndian16(b, i + 7)), static_cast<int>(bigEndian16(b, i + 5))};
+            i += 2 + bigEndian16(b, i + 2);
+        }
+        return std::nullopt;
+    }
+    return std::nullopt;
+}
+
+std::string pictureDataUrl(const std::string& bytes, const PictureInfo& info) {
+    std::string type = info.format == "PNG" ? "png" : info.format == "JPEG" ? "jpeg" : "webp";
+    return "data:image/" + type + ";base64," + base64Encode(bytes);
+}
+
+std::optional<PictureInfo> dataUrlPictureInfo(const std::string& dataUrl) {
+    size_t comma = dataUrl.find(',');
+    if (dataUrl.rfind("data:image/", 0) != 0 || comma == std::string::npos) return std::nullopt;
+    return pictureInfo(base64Decode(dataUrl.substr(comma + 1)));
+}
+
+TemplateOptions readOptions(const Layout& layout) {
+    json doc = layout.kmtBase.empty() ? defaultTemplate() : json::parse(layout.kmtBase, nullptr, false);
+    TemplateOptions o;
+    if (doc.contains("image_data") && doc["image_data"].is_string()) o.picture = doc["image_data"].get<std::string>();
+    o.hideName = doc.value("hide_template_name", false);
+    if (doc.contains("midi_output_preference") && doc["midi_output_preference"].is_string())
+        o.midiOutput = doc["midi_output_preference"].get<std::string>();
+    return o;
+}
+
+void setOptions(Layout& layout, const TemplateOptions& options) {
+    TemplateOptions before = readOptions(layout);
+    if (before == options) return;
+    json doc = layout.kmtBase.empty() ? defaultTemplate() : json::parse(layout.kmtBase);
+    if (options.picture != before.picture) {
+        if (!options.picture.empty() || doc.contains("image_data")) doc["image_data"] = options.picture;
+    }
+    if (options.hideName != before.hideName) doc["hide_template_name"] = options.hideName;
+    if (options.midiOutput != before.midiOutput) {
+        if (!options.midiOutput.empty())
+            doc["midi_output_preference"] = options.midiOutput;
+        else if (doc.contains("midi_output_preference"))
+            doc["midi_output_preference"] = nullptr;
+    }
+    layout.kmtBase = doc.dump();
+}
 
 Controllers readControllers(const Layout& layout) {
     json doc = layout.kmtBase.empty() ? defaultTemplate() : json::parse(layout.kmtBase, nullptr, false);

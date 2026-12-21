@@ -637,6 +637,52 @@ static void testZones() {
     CHECK(kVelocityCurves.size() == 8 && std::string(kVelocityCurves[0].kmtName).empty());
 }
 
+// The template's picture, hiding its name and its MIDI output
+static void testTemplateOptions() {
+    Instrument none;
+    // Picture sizes from PNG, JPEG and WebP headers
+    Layout sample = loadKmt(kSample);
+    TemplateOptions o = readOptions(sample);
+    auto png = dataUrlPictureInfo(o.picture);
+    CHECK(png && png->format == "PNG" && png->width == 1280 && png->height == 212);
+    std::string jpeg = std::string("\xFF\xD8\xFF\xE0\x00\x04\x00\x00\xFF\xC0\x00\x11\x08\x00\xD4\x05\x00", 17) +
+                       std::string(20, '\0');
+    auto j = pictureInfo(jpeg);
+    CHECK(j && j->format == "JPEG" && j->width == 1280 && j->height == 212);
+    std::string webp = std::string("RIFF\0\0\0\0WEBPVP8X\x0A\0\0\0\0\0\0\0\xFF\x04\0\xD3\0\0", 30) + std::string(10, '\0');
+    auto w = pictureInfo(webp);
+    CHECK(w && w->format == "WebP" && w->width == 1280 && w->height == 212);
+    CHECK(!pictureInfo("not a picture"));
+    // A data URL made from a file's bytes reads back
+    std::string url = pictureDataUrl(jpeg, *j);
+    CHECK(url.rfind("data:image/jpeg;base64,", 0) == 0);
+    auto again = dataUrlPictureInfo(url);
+    CHECK(again && again->width == 1280);
+
+    // Setting the options: only those changed are rewritten
+    std::string before = writeKmt(sample, none);
+    setOptions(sample, o);
+    CHECK(writeKmt(sample, none) == before);
+    o.picture.clear();
+    o.hideName = true;
+    o.midiOutput = "din_priority";
+    setOptions(sample, o);
+    json doc = json::parse(writeKmt(sample, none));
+    CHECK(doc["image_data"] == "" && doc["hide_template_name"] == true && doc["midi_output_preference"] == "din_priority");
+    CHECK(readOptions(parseKmt(writeKmt(sample, none))) == o);
+    o.midiOutput.clear();
+    setOptions(sample, o);
+    CHECK(json::parse(writeKmt(sample, none))["midi_output_preference"].is_null());
+    // A new template gains a picture, and has no MIDI output setting until one is chosen
+    Layout fresh;
+    TemplateOptions f = readOptions(fresh);
+    CHECK(f.picture.empty() && !f.hideName && f.midiOutput.empty());
+    f.picture = url;
+    setOptions(fresh, f);
+    json freshDoc = json::parse(writeKmt(fresh, none));
+    CHECK(freshDoc["image_data"] == url && !freshDoc.contains("midi_output_preference"));
+}
+
 static void testTemplates() {
     // The finished templates in templates/ were written by K-MIDI, and read and write back unchanged
     const std::string dir = KMIDI_TEMPLATES;
@@ -709,7 +755,7 @@ static void jsonDifferences(const json& a, const json& b, const std::string& pat
 // that can't be read and the settings the rewrite changes (the first five for each file, or all with --all), and
 // wheels, touch strips and pedals the Wheels, touch strip and pedals dialog can't edit. A check against templates other people made.
 static int checkTemplates(const std::string& dir, bool all) {
-    int files = 0, failed = 0, changed = 0, controllersKept = 0;
+    int files = 0, failed = 0, changed = 0, controllersKept = 0, pictures = 0, unreadablePictures = 0;
     Instrument none;
     for (auto& entry : std::filesystem::recursive_directory_iterator(std::filesystem::path(std::u8string(dir.begin(), dir.end())))) {
         auto u8 = entry.path().u8string();
@@ -723,6 +769,15 @@ static int checkTemplates(const std::string& dir, bool all) {
             json original = json::parse(text);
             Layout layout = parseKmt(text);
             json written = json::parse(writeKmt(layout, none));
+            if (std::string picture = readOptions(layout).picture; !picture.empty()) {
+                ++pictures;
+                if (auto info = dataUrlPictureInfo(picture))
+                    std::printf("PICTURE %s %dx%d in %s\n", info->format.c_str(), info->width, info->height, path.c_str());
+                else {
+                    ++unreadablePictures;
+                    std::printf("UNREADABLE picture in %s\n", path.c_str());
+                }
+            }
             Controllers c = readControllers(layout);
             for (bool known : {c.pitchWheel.known, c.modWheel.known, c.touchStrip.known, c.sustain.known,
                                c.expression.known, c.assign1.known, c.assign2.known})
@@ -744,8 +799,8 @@ static int checkTemplates(const std::string& dir, bool all) {
         }
     }
     std::printf("%d templates, %d changed by writing back, %d failed; %d wheels, touch strips or pedals set up in "
-                "ways K-MIDI can't edit\n",
-                files, changed, failed, controllersKept);
+                "ways K-MIDI can't edit; %d pictures, %d that K-MIDI can't read\n",
+                files, changed, failed, controllersKept, pictures, unreadablePictures);
     return failed || changed ? 1 : 0;
 }
 
@@ -763,7 +818,8 @@ int main(int argc, char** argv) {
                              Test{"channels and zones", testChannelsAndZones}, Test{"templates", testTemplates},
                              Test{"keeping templates", testKeepingTemplates},
                              Test{"wheels, touch strip and pedals", testControllers},
-                             Test{"keyboard zones", testZones}}) {
+                             Test{"keyboard zones", testZones},
+                             Test{"picture and MIDI output", testTemplateOptions}}) {
         try {
             test.run();
         } catch (const std::exception& e) {

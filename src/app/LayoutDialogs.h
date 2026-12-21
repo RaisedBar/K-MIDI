@@ -12,6 +12,7 @@ class wxCheckBox;
 class wxChoice;
 class wxSpinCtrl;
 class wxStaticText;
+class wxTextCtrl;
 
 // Chooses pages to copy, and the channel the copies send on (for an instrument with two or more parts)
 class CopyPagesDialog : public wxDialog {
@@ -61,6 +62,23 @@ private:
     wxCheckBox* off_ = nullptr;
     wxButton* split_ = nullptr;
     wxButton* join_ = nullptr;
+};
+
+// Sets the template's picture, whether its name is hidden over the picture, and the MIDI port it sends from
+class TemplateOptionsDialog : public wxDialog {
+public:
+    TemplateOptionsDialog(wxWindow* parent, const kmidi::TemplateOptions& options);
+    kmidi::TemplateOptions options() const;
+
+private:
+    void showPicture();
+    void onChoose();
+    kmidi::TemplateOptions options_;
+    wxTextCtrl* picture_ = nullptr;
+    wxButton* remove_ = nullptr;
+    wxCheckBox* hideName_ = nullptr;
+    wxChoice* midiOutput_ = nullptr;
+    std::vector<std::string> outputNames_;  // the setting each item of midiOutput_ stands for
 };
 
 // Sets what the wheels, touch strip and pedals send. One controller is shown at a time, chosen from a list.

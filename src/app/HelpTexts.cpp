@@ -157,6 +157,29 @@ const char* const kSlotDisplay =
     "forum use, named as one of the template editors posted there names it; what it shows isn't known yet. A knob "
     "from an opened template shown in a way K-MIDI doesn't know also has As in the template, which keeps it.";
 
+const char* const kOptionsDialog =
+    "Sets the picture Komplete Kontrol shows on the keyboard's displays for the template, whether the template's "
+    "name is hidden over it, and which of the keyboard's MIDI connections the template sends from.";
+
+const char* const kOptionsPicture =
+    "Says whether the template has a picture, and if so its format and size in pixels. Komplete Kontrol expects "
+    "pictures of 1280 by 212 pixels.";
+
+const char* const kOptionsChoose =
+    "Chooses a PNG, JPEG or WebP picture for the template. Komplete Kontrol expects 1280 by 212 pixels; a picture "
+    "of another size can be used, after a question, but is stretched to fit. The picture is stored in the template "
+    "file.";
+
+const char* const kOptionsRemove = "Removes the template's picture.";
+
+const char* const kOptionsHideName =
+    "Hides the template's name on the keyboard's display, for a picture that shows the name itself. It only "
+    "matters when the template has a picture.";
+
+const char* const kOptionsMidiOutput =
+    "Which of the keyboard's MIDI connections the template sends from: the keyboard's own setting, USB only (to a "
+    "computer), the MIDI socket only (to a hardware instrument), or both.";
+
 const char* const kControllersDialog =
     "Sets what the keyboard's wheels, touch strip and pedals send while the template is in use. Choose a controller "
     "in the Controller list, and its settings are shown below it; each item of the list also sums up that "

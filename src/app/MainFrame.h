@@ -40,6 +40,7 @@ private:
     void onCopyPages();
     void onKeyboard();
     void onControllers();
+    void onTemplateOptions();
     void onClose(wxCloseEvent& event);
     bool onSlotKey(const wxKeyEvent& event);
     bool onParamKey(const wxKeyEvent& event);
