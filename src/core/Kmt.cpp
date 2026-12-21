@@ -497,6 +497,146 @@ Layout parseKmt(const std::string& text) {
     return layout;
 }
 
+namespace {
+
+ControllerMapping readMapping(const json& node, int baseChannel) {
+    ControllerMapping m;
+    if (!node.is_object() || !node.contains("assignment") || !node.contains("behaviour")) return {false};
+    const json& assignment = node["assignment"];
+    const json& behaviour = node["behaviour"];
+    if (!assignment.is_object() || assignment.size() != 1 || !behaviour.is_object() || behaviour.size() != 1)
+        return {false};
+    std::string kind = assignment.begin().key();
+    const json& a = assignment.begin().value();
+    if (!a.is_object() || (kind != "cc" && kind != "pitch_bend")) return {false};
+    m.pitchBend = kind == "pitch_bend";
+    m.cc = m.pitchBend ? 1 : a.value("midi_cc_number", -1);
+    int channel = a.value("midi_channel", -1);
+    if (m.cc < 0 || m.cc > 127 || channel < 0 || channel > 15) return {false};
+    m.channel = channel == baseChannel ? kTemplateChannel : channel;
+    std::string how = behaviour.begin().key();
+    const json& b = behaviour.begin().value();
+    if (!b.is_object()) return {false};
+    if (how == "range") {
+        m.minimum = b.value("min", -1);
+        m.maximum = b.value("max", -1);
+    } else if (how == "gate") {
+        m.minimum = b.value("off", -1);
+        m.maximum = b.value("on", -1);
+    } else {
+        return {false};
+    }
+    int top = m.pitchBend ? 16383 : 127;
+    if (m.minimum < 0 || m.maximum > top || m.minimum > m.maximum) return {false};
+    return m;
+}
+
+json writeMapping(const ControllerMapping& m, int baseChannel, bool gate) {
+    int channel = m.channel == kTemplateChannel ? baseChannel : m.channel;
+    json assignment = m.pitchBend ? json{{"pitch_bend", {{"midi_channel", channel}}}}
+                                  : json{{"cc", {{"midi_cc_number", m.cc}, {"midi_channel", channel}}}};
+    json behaviour = gate ? json{{"gate", {{"off", m.minimum}, {"on", m.maximum}}}}
+                          : json{{"range", {{"max", m.maximum}, {"min", m.minimum}}}};
+    return {{"assignment", assignment}, {"behaviour", behaviour}};
+}
+
+PedalSettings readPedal(const json& node, int baseChannel) {
+    PedalSettings p;
+    p.continuous.cc = 11;
+    p.tip.cc = 64;
+    p.ring.cc = 65;
+    if (node.is_null()) return p;
+    p.known = false;
+    if (!node.is_object() || node.size() != 1) return p;
+    const json& config = node.begin().value();
+    if (!config.is_object() || !config.contains("configuration") || !config["configuration"].is_object()) return p;
+    const json& settings = config["configuration"];
+    if (node.contains("pedal_continuous_configuration")) {
+        p.mode = PedalSettings::Mode::Continuous;
+        p.continuous = readMapping(config.value("mapping", json()), baseChannel);
+        if (config.size() != 2 || !p.continuous.known || p.continuous.pitchBend) return p;
+        p.swapTipRing = settings.value("swap_tip_ring", false);
+    } else if (node.contains("pedal_switch_configuration")) {
+        p.mode = PedalSettings::Mode::Switch;
+        p.tip = readMapping(config.value("mapping_tip", json()), baseChannel);
+        p.ring = readMapping(config.value("mapping_ring", json()), baseChannel);
+        if (config.size() != 3 || !p.tip.known || !p.ring.known || p.tip.pitchBend || p.ring.pitchBend) return p;
+    } else {
+        return p;
+    }
+    p.invert = settings.value("invert", false);
+    p.known = true;
+    return p;
+}
+
+json writePedal(const PedalSettings& p, int baseChannel) {
+    switch (p.mode) {
+        case PedalSettings::Mode::Off: return nullptr;
+        case PedalSettings::Mode::Continuous:
+            return {{"pedal_continuous_configuration",
+                     {{"configuration", {{"invert", p.invert}, {"swap_tip_ring", p.swapTipRing}}},
+                      {"mapping", writeMapping(p.continuous, baseChannel, false)}}}};
+        case PedalSettings::Mode::Switch:
+            return {{"pedal_switch_configuration",
+                     {{"configuration", {{"invert", p.invert}}},
+                      {"mapping_ring", writeMapping(p.ring, baseChannel, true)},
+                      {"mapping_tip", writeMapping(p.tip, baseChannel, true)}}}};
+    }
+    return nullptr;
+}
+
+const json& child(const json& node, const char* a, const char* b) {
+    static const json missing;
+    if (!node.is_object() || !node.contains(a) || !node[a].is_object() || !node[a].contains(b)) return missing;
+    return node[a][b];
+}
+
+}  // namespace
+
+Controllers readControllers(const Layout& layout) {
+    json doc = layout.kmtBase.empty() ? defaultTemplate() : json::parse(layout.kmtBase, nullptr, false);
+    int base = layout.kmtBaseChannel;
+    Controllers c;
+    c.pitchWheel = readMapping(child(doc, "wheel_assignments", "Pitchbend"), base);
+    c.modWheel = readMapping(child(doc, "wheel_assignments", "Modulation"), base);
+    c.touchStrip = readMapping(child(doc, "touchstrip_assignments", "TouchStrip"), base);
+    c.sustain = readPedal(child(doc, "pedal_assignments", "PedalSustain"), base);
+    c.expression = readPedal(child(doc, "pedal_assignments", "PedalExpression"), base);
+    c.assign1 = readPedal(child(doc, "pedal_assignments", "PedalAssign1"), base);
+    c.assign2 = readPedal(child(doc, "pedal_assignments", "PedalAssign2"), base);
+    return c;
+}
+
+void setControllers(Layout& layout, const Controllers& controllers) {
+    Controllers before = readControllers(layout);
+    if (before == controllers) return;
+    json doc = layout.kmtBase.empty() ? defaultTemplate() : json::parse(layout.kmtBase);
+    // Settle the channels first, so that the template's channel is the base: those following it are written on it
+    int channel = std::clamp(layout.midiChannel, 0, 15);
+    if (channel != layout.kmtBaseChannel)
+        for (const char* key : {"pedal_assignments", "touchstrip_assignments", "wheel_assignments"})
+            if (doc.contains(key)) setChannels(doc[key], layout.kmtBaseChannel, channel);
+    layout.kmtBaseChannel = channel;
+
+    auto setMapping = [&](const char* section, const char* key, const ControllerMapping& now,
+                          const ControllerMapping& was) {
+        if (now == was || !now.known || !was.known) return;
+        doc[section][key] = writeMapping(now, channel, false);
+    };
+    setMapping("wheel_assignments", "Pitchbend", controllers.pitchWheel, before.pitchWheel);
+    setMapping("wheel_assignments", "Modulation", controllers.modWheel, before.modWheel);
+    setMapping("touchstrip_assignments", "TouchStrip", controllers.touchStrip, before.touchStrip);
+    auto setPedal = [&](const char* key, const PedalSettings& now, const PedalSettings& was) {
+        if (now == was || !now.known || !was.known) return;
+        doc["pedal_assignments"][key] = writePedal(now, channel);
+    };
+    setPedal("PedalSustain", controllers.sustain, before.sustain);
+    setPedal("PedalExpression", controllers.expression, before.expression);
+    setPedal("PedalAssign1", controllers.assign1, before.assign1);
+    setPedal("PedalAssign2", controllers.assign2, before.assign2);
+    layout.kmtBase = doc.dump();
+}
+
 int blankCc(const Slot& slot) {
     if (!slot.empty() || slot.blank.empty()) return -1;
     return controlCc(json::parse(slot.blank, nullptr, false));

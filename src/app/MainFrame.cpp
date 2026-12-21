@@ -47,6 +47,7 @@ enum {
     ID_RemoveEmptyPages,
     ID_CopyPages,
     ID_Keyboard,
+    ID_Controllers,
     ID_ContextHelp,
     ID_Shortcuts,
 };
@@ -115,6 +116,8 @@ MainFrame::MainFrame() : wxFrame(nullptr, wxID_ANY, "K-MIDI", wxDefaultPosition,
     layoutMenu->Append(ID_CopyPages, "&Copy pages for another channel...",
                        "Add copies of pages that send on another MIDI channel, for an instrument with two parts");
     layoutMenu->Append(ID_Keyboard, "&Keyboard zones...", "Use the whole keyboard, or split it between two channels");
+    layoutMenu->Append(ID_Controllers, "&Wheels, touch strip and pedals...",
+                       "Set what the wheels, touch strip and pedals send");
 
     auto* helpMenu = new wxMenu;
     helpMenu->Append(ID_ContextHelp, "&Help for the current item\tF1",
@@ -233,6 +236,7 @@ MainFrame::MainFrame() : wxFrame(nullptr, wxID_ANY, "K-MIDI", wxDefaultPosition,
     Bind(wxEVT_MENU, [this](wxCommandEvent&) { onRemoveEmptyPages(); }, ID_RemoveEmptyPages);
     Bind(wxEVT_MENU, [this](wxCommandEvent&) { onCopyPages(); }, ID_CopyPages);
     Bind(wxEVT_MENU, [this](wxCommandEvent&) { onKeyboard(); }, ID_Keyboard);
+    Bind(wxEVT_MENU, [this](wxCommandEvent&) { onControllers(); }, ID_Controllers);
     Bind(wxEVT_MENU, [this](wxCommandEvent&) {
         wxWindow* focus = wxWindow::FindFocus();
         help::show(focus ? focus : this, this);
@@ -739,6 +743,16 @@ void MainFrame::onKeyboard() {
     layout_.zones = changed.zones;
     recordChange("Change keyboard zones", before, selectedSlot());
     say(u8(keyboardText()));
+}
+
+void MainFrame::onControllers() {
+    Controllers current = readControllers(layout_);
+    ControllersDialog dialog(this, current, layout_.midiChannel);
+    if (dialog.ShowModal() != wxID_OK || dialog.controllers() == current) return;
+    kmidi::Layout before = layout_;
+    setControllers(layout_, dialog.controllers());
+    recordChange("Change wheels, touch strip and pedals", before, selectedSlot());
+    say("The wheels, touch strip and pedals are changed.");
 }
 
 std::string MainFrame::keyboardText() const {

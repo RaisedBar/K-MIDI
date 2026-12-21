@@ -39,6 +39,7 @@ private:
     void onRemoveEmptyPages();
     void onCopyPages();
     void onKeyboard();
+    void onControllers();
     void onClose(wxCloseEvent& event);
     bool onSlotKey(const wxKeyEvent& event);
     bool onParamKey(const wxKeyEvent& event);

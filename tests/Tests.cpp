@@ -527,6 +527,65 @@ static void testKeepingTemplates() {
     CHECK(copied.pages[2].knobs[1].blank.empty());
 }
 
+// The wheels, touch strip and pedals: read from a new template and an opened one, set, and only the changed ones
+// rewritten
+static void testControllers() {
+    Instrument none;
+    Layout fresh;
+    Controllers c = readControllers(fresh);
+    CHECK(c.pitchWheel.known && c.pitchWheel.pitchBend && c.pitchWheel.maximum == 16383);
+    CHECK(c.modWheel.cc == 1 && c.touchStrip.cc == 5 && c.modWheel.channel == kTemplateChannel);
+    CHECK(c.sustain.mode == PedalSettings::Mode::Switch && c.sustain.tip.cc == 64 && c.sustain.ring.cc == 65);
+    CHECK(c.expression.mode == PedalSettings::Mode::Continuous && c.expression.continuous.cc == 11);
+    CHECK(c.assign1.mode == PedalSettings::Mode::Off && c.assign1.known);
+
+    // Nothing changed: the template is as before
+    std::string before = writeKmt(fresh, none);
+    setControllers(fresh, c);
+    CHECK(writeKmt(fresh, none) == before);
+
+    // A new template on channel 3, with the modulation wheel on channel 5 and an assignable pedal switch
+    fresh.midiChannel = 2;
+    c.modWheel.cc = 74;
+    c.modWheel.channel = 4;
+    c.assign1.mode = PedalSettings::Mode::Switch;
+    c.assign1.tip = {true, false, 80, kTemplateChannel, 0, 127};
+    c.assign1.ring = {true, false, 81, 6, 0, 127};
+    c.touchStrip.pitchBend = true;
+    c.touchStrip.maximum = 16383;
+    setControllers(fresh, c);
+    json doc = json::parse(writeKmt(fresh, none));
+    CHECK(doc["wheel_assignments"]["Modulation"]["assignment"]["cc"] == json({{"midi_cc_number", 74}, {"midi_channel", 4}}));
+    CHECK(doc["wheel_assignments"]["Pitchbend"]["assignment"]["pitch_bend"]["midi_channel"] == 2);
+    CHECK(doc["touchstrip_assignments"]["TouchStrip"]["assignment"].contains("pitch_bend"));
+    const json& assign = doc["pedal_assignments"]["PedalAssign1"]["pedal_switch_configuration"];
+    CHECK(assign["mapping_tip"]["assignment"]["cc"]["midi_channel"] == 2 && assign["mapping_ring"]["assignment"]["cc"]["midi_channel"] == 6);
+    CHECK(assign["mapping_tip"]["behaviour"]["gate"] == json({{"off", 0}, {"on", 127}}));
+    CHECK(doc["pedal_assignments"]["PedalAssign2"].is_null());
+    // Reading them back gives the same; changing the template's channel moves those that follow it
+    CHECK(readControllers(parseKmt(writeKmt(fresh, none))) == readControllers(fresh));
+    fresh.midiChannel = 9;
+    doc = json::parse(writeKmt(fresh, none));
+    CHECK(doc["wheel_assignments"]["Pitchbend"]["assignment"]["pitch_bend"]["midi_channel"] == 9);
+    CHECK(doc["wheel_assignments"]["Modulation"]["assignment"]["cc"]["midi_channel"] == 4);
+    CHECK(doc["pedal_assignments"]["PedalAssign1"]["pedal_switch_configuration"]["mapping_tip"]["assignment"]["cc"]["midi_channel"] == 9);
+
+    // An opened template: settings K-MIDI doesn't know are kept, and only the changed controller is rewritten
+    json sample = json::parse(readBytes(kSample));
+    sample["touchstrip_assignments"]["TouchStrip"]["behaviour"] = json::parse(R"({"spring": {"centre": 64}})");
+    sample["pedal_assignments"]["PedalSustain"]["pedal_switch_configuration"]["mapping_ring"]["assignment"]["cc"]["midi_channel"] = 3;
+    Layout opened = parseKmt(sample.dump(4));
+    Controllers o = readControllers(opened);
+    CHECK(!o.touchStrip.known && o.sustain.known && o.sustain.ring.channel == 3);
+    o.expression.invert = true;
+    o.touchStrip.cc = 99;  // not known, so not written
+    setControllers(opened, o);
+    json changed = json::parse(writeKmt(opened, none));
+    CHECK(changed["pedal_assignments"]["PedalExpression"]["pedal_continuous_configuration"]["configuration"]["invert"] == true);
+    changed["pedal_assignments"]["PedalExpression"]["pedal_continuous_configuration"]["configuration"]["invert"] = false;
+    CHECK(changed == sample);
+}
+
 static void testTemplates() {
     // The finished templates in templates/ were written by K-MIDI, and read and write back unchanged
     const std::string dir = KMIDI_TEMPLATES;
@@ -596,9 +655,10 @@ static void jsonDifferences(const json& a, const json& b, const std::string& pat
 }
 
 // KMidiTests --templates <dir> [--all]: opens every .kmt under dir and writes it back unchanged, reporting files
-// that can't be read and the settings the rewrite changes (the first five for each file, or all with --all). A check against templates other people made.
+// that can't be read and the settings the rewrite changes (the first five for each file, or all with --all), and
+// wheels, touch strips and pedals the Wheels, touch strip and pedals dialog can't edit. A check against templates other people made.
 static int checkTemplates(const std::string& dir, bool all) {
-    int files = 0, failed = 0, changed = 0;
+    int files = 0, failed = 0, changed = 0, controllersKept = 0;
     Instrument none;
     for (auto& entry : std::filesystem::recursive_directory_iterator(std::filesystem::path(std::u8string(dir.begin(), dir.end())))) {
         auto u8 = entry.path().u8string();
@@ -610,7 +670,15 @@ static int checkTemplates(const std::string& dir, bool all) {
             std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
             if (text.rfind("\xEF\xBB\xBF", 0) == 0) text.erase(0, 3);
             json original = json::parse(text);
-            json written = json::parse(writeKmt(parseKmt(text), none));
+            Layout layout = parseKmt(text);
+            json written = json::parse(writeKmt(layout, none));
+            Controllers c = readControllers(layout);
+            for (bool known : {c.pitchWheel.known, c.modWheel.known, c.touchStrip.known, c.sustain.known,
+                               c.expression.known, c.assign1.known, c.assign2.known})
+                if (!known) {
+                    ++controllersKept;
+                    std::printf("KEPT controller in %s\n", path.c_str());
+                }
             std::vector<std::string> diffs;
             jsonDifferences(original, written, "", diffs);
             if (!diffs.empty()) {
@@ -624,7 +692,9 @@ static int checkTemplates(const std::string& dir, bool all) {
             std::printf("FAILED %s: %s\n", path.c_str(), e.what());
         }
     }
-    std::printf("%d templates, %d changed by writing back, %d failed\n", files, changed, failed);
+    std::printf("%d templates, %d changed by writing back, %d failed; %d wheels, touch strips or pedals set up in "
+                "ways K-MIDI can't edit\n",
+                files, changed, failed, controllersKept);
     return failed || changed ? 1 : 0;
 }
 
@@ -640,7 +710,8 @@ int main(int argc, char** argv) {
                              Test{"layout", testLayout}, Test{"history", testHistory}, Test{"kmt", testKmt},
                              Test{"program change", testProgramChange}, Test{"stepping", testStepping},
                              Test{"channels and zones", testChannelsAndZones}, Test{"templates", testTemplates},
-                             Test{"keeping templates", testKeepingTemplates}}) {
+                             Test{"keeping templates", testKeepingTemplates},
+                             Test{"wheels, touch strip and pedals", testControllers}}) {
         try {
             test.run();
         } catch (const std::exception& e) {

@@ -19,6 +19,7 @@ Narrator), and every command can be reached from the keyboard.
 - [Templates the program writes](#templates-the-program-writes)
 - [Opening an existing template](#opening-an-existing-template)
 - [Instruments with two parts](#instruments-with-two-parts)
+- [Wheels, touch strip and pedals](#wheels-touch-strip-and-pedals)
 - [Finished templates](#finished-templates)
 - [Instrument file formats](#instrument-file-formats)
 - [Screen reader support](#screen-reader-support)
@@ -259,7 +260,8 @@ The window's title is the template's name, with "(changed)" after it when there 
    empty pages at the end does what it says, always keeping at least one page. **Automatic layout** (Ctrl+L) lays
    out the whole template again, after asking; it keeps the template's name, channel, colour and keyboard zones.
    **Copy pages for another channel** and **Keyboard zones** are for instruments with two parts: see
-   [Instruments with two parts](#instruments-with-two-parts).
+   [Instruments with two parts](#instruments-with-two-parts). **Wheels, touch strip and pedals** sets what those
+   send: see [Wheels, touch strip and pedals](#wheels-touch-strip-and-pedals).
 5. **Undo** a change with Edit > Undo (Ctrl+Z), and redo it with Edit > Redo (Ctrl+Y). See
    [Undo and redo](#undo-and-redo).
 6. **Set the template's name, MIDI channel and colour** at the top of the window.
@@ -316,6 +318,7 @@ shortcuts) lists the most-used shortcuts. See [Help](#help).
 | Remove empty pages at the end | |
 | Copy pages for another channel... | |
 | Keyboard zones... | |
+| Wheels, touch strip and pedals... | |
 
 **Help**
 
@@ -515,7 +518,8 @@ way, touching an empty knob can't change one of the instrument's parameters. The
 from the CCs that MIDI leaves undefined: 14 to 31, 102 to 119, 85 to 90, 3 and 9, skipping any the instrument
 names and any placed in the template. In the unlikely case that none are left, they are used again anyway.
 
-The rest of a **new template** is set as Komplete Kontrol sets it:
+The rest of a **new template** is set as Komplete Kontrol sets it, until you change the wheels, touch strip and
+pedals with Layout > Wheels, touch strip and pedals:
 
 - Keys: the whole keyboard (or the zones set with Keyboard zones), no transposition, the template's colour
 - Mod wheel: CC 1, 0 to 127
@@ -526,8 +530,8 @@ The rest of a **new template** is set as Komplete Kontrol sets it:
 - The two assignable pedal inputs: unassigned
 - The template name is shown, and the template has no picture
 
-The wheels, pedals and touch strip send on the template's MIDI channel, and so do keyboard zones that use the
-template's channel.
+The wheels, pedals and touch strip send on the template's MIDI channel unless you give them channels of their
+own, and so do keyboard zones that use the template's channel.
 
 ## Opening an existing template
 
@@ -578,7 +582,31 @@ A Kontrol S MK3 template can't play two channels from the same key, so to layer 
 own layer or dual mode, playing it on one channel. Templates opened with more than two zones keep them until you
 change them with Keyboard zones.
 
-The wheels, pedals and touch strip send on the template's channel only.
+The wheels, pedals and touch strip can each have a channel of their own (see
+[Wheels, touch strip and pedals](#wheels-touch-strip-and-pedals)), but not one for each zone.
+
+## Wheels, touch strip and pedals
+
+Layout > Wheels, touch strip and pedals sets what these send while the template is in use. The **Controller**
+list (Alt+O) chooses one of them, and its settings are shown below. Each item of the list sums up the
+controller's settings, e.g. "Modulation wheel: CC 1 on channel 1 (the template's), 0 to 127", and changes are
+kept as you move between them. OK saves them all, and Undo takes them back.
+
+- **Pedal works as** (pedals only): *Off*; *Continuous*, for a pedal that moves through a range, such as an
+  expression pedal; or *Switch*, for a pedal that is pressed or not, such as a sustain pedal.
+- **Sends** (wheels and touch strip only): *A CC* or *Pitch bend*. Changing it sets the range to the whole range,
+  0 to 127 for a CC or 0 to 16383 for pitch bend.
+- **CC number** and **MIDI channel**: what it sends, on the template's channel or one of its own. For a switch
+  pedal these are for the tip of its plug, and are named *Tip CC number* and *Tip MIDI channel*.
+- **Ring CC number** and **Ring MIDI channel** (switch pedals only): what the ring of the plug sends, for double
+  footswitches.
+- **Lowest value** and **Highest value**: the values at each end of the travel; for a switch pedal, the values
+  sent when it is released and pressed.
+- **Reverse the pedal** and **Swap tip and ring** (continuous pedals only), for pedals that work or are wired the
+  other way round from the one the keyboard expects.
+
+A controller that an opened template sets up in a way K-MIDI doesn't know is listed as "kept as in the template"
+and can't be changed. Only the controllers you change are rewritten.
 
 ## Finished templates
 
@@ -770,7 +798,7 @@ src/app/             the wxWidgets program
   App.cpp            start-up and command line
   MainFrame.*        the main window, menus and commands
   SlotDialog.*       the Edit control dialog
-  LayoutDialogs.*    the Copy pages for another channel and Keyboard zones dialogs
+  LayoutDialogs.*    the Copy pages for another channel, Keyboard zones, and Wheels, touch strip and pedals dialogs
   TableView.*        the lists: a Windows list view, or a native table (wxDataViewCtrl) on macOS
   ContextHelp.*      F1 help: shows each control's help in a web view (wxWebView), or a text box without one
   HelpTexts.cpp      the help texts and the keyboard shortcut list
@@ -814,6 +842,7 @@ test files are copied from Asp's tests.
   unchanged; placing program change buttons and knobs; presets-only instruments
 - buttons that step through named values
 - note buttons and relative knobs read, written and placed
+- the wheels, touch strip and pedals read and set, with only the ones changed rewritten
 - channels and keyboard zones: copying pages for another channel, placing and switching controls on other
   channels, splitting the keyboard, and controls K-MIDI can't edit being kept as they were
 - the finished templates in `templates/` read and write back byte for byte

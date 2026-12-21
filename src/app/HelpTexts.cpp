@@ -15,6 +15,7 @@ const char* const kMainWindow =
     "- Set the template's name, MIDI channel and colour at the top of the window.\n"
     "- For an instrument with two parts on different channels, use Layout, Copy pages for another channel, and "
     "Layout, Keyboard zones to split the keyboard between them.\n"
+    "- Set what the wheels, touch strip and pedals send with Layout, Wheels, touch strip and pedals.\n"
     "- Save the template with File, Save template (Ctrl+S), then copy or import it into Komplete Kontrol.\n"
     "To change a template you made before, open it with File, Open template (Ctrl+Shift+O). Open its instrument "
     "first if you want to place more of its parameters.\n"
@@ -155,6 +156,51 @@ const char* const kSlotDisplay =
     "General MIDI volume values are heard. Bipolar 50 is a setting templates posted in the Native Instruments "
     "forum use, named as one of the template editors posted there names it; what it shows isn't known yet. A knob "
     "from an opened template shown in a way K-MIDI doesn't know also has As in the template, which keeps it.";
+
+const char* const kControllersDialog =
+    "Sets what the keyboard's wheels, touch strip and pedals send while the template is in use. Choose a controller "
+    "in the Controller list, and its settings are shown below it; each item of the list also sums up that "
+    "controller's settings. Changes to each controller are kept as you move between them, and OK saves them all. "
+    "A controller the template sets up in a way K-MIDI doesn't know is listed as kept as in the template, and "
+    "can't be changed here.";
+
+const char* const kControllersChoice =
+    "The controller whose settings are shown: the pitch bend and modulation wheels, the touch strip, the sustain "
+    "and expression pedal sockets, and the two assignable pedal sockets. Each item sums up what it sends.";
+
+const char* const kControllersPedalMode =
+    "How the pedal plugged into this socket works. Off sends nothing. Continuous is for a pedal that moves through "
+    "a range, such as an expression pedal, and sends a CC. Switch is for a pedal that is either pressed or not, "
+    "such as a sustain pedal: it sends one CC from the plug's tip and another from its ring, for a double "
+    "footswitch.";
+
+const char* const kControllersSends =
+    "What a wheel or the touch strip sends: a CC, or pitch bend, which has a range of 0 to 16383 with 8192 in the "
+    "middle. Changing it sets the lowest and highest values to the whole range.";
+
+const char* const kControllersCc =
+    "The CC the controller sends, 0 to 127. Usually 1 for the modulation wheel, 11 for an expression pedal and 64 "
+    "for a sustain pedal. For a switch pedal this is the CC its tip sends.";
+
+const char* const kControllersChannel =
+    "The channel the controller sends on. The template's channel follows the MIDI channel field. For a switch pedal "
+    "this is the channel its tip sends on.";
+
+const char* const kControllersRing =
+    "For a switch pedal: the CC and channel the ring of its plug sends, used by double footswitches. Usually CC 65 "
+    "(portamento) on the same channel as the tip.";
+
+const char* const kControllersRange =
+    "The values sent at each end of the controller's travel, 0 to 127 for a CC or 0 to 16383 for pitch bend. For a "
+    "switch pedal, the values sent when it is released and pressed. The lowest can't be above the highest.";
+
+const char* const kControllersInvert =
+    "Reverses the pedal, for pedals that work the opposite way to the one the keyboard expects: a continuous pedal "
+    "sends its highest value at the top of its travel, and a switch pedal sends its pressed value when released.";
+
+const char* const kControllersSwap =
+    "For a continuous pedal wired the other way round from the one the keyboard expects: swaps the tip and ring of "
+    "its plug. Try it if the pedal doesn't respond properly.";
 
 const char* const kSlotKnobMode =
     "What turning the knob sends. Send values from the lowest to the highest is the usual way: the knob's travel "

@@ -94,7 +94,11 @@ records the old path.
   the CC when read (Slot::blankShared; Komplete Kontrol's own spare buttons use CCs 112 to 119). Copied pages get
   fresh blanks.
 - The wheels, pedals and touch strip follow the template's channel only where they were on it when read
-  (Layout::kmtBaseChannel). Page names (Page::name) and short rows (Page::knobsRead, buttonsRead) are kept. Knob display modes K-MIDI doesn't know are kept in
+  (Layout::kmtBaseChannel). They are edited through Controllers (Kmt.h: readControllers, setControllers), which
+  work on the JSON in Layout::kmtBase (made from the default template for a new layout); setControllers rewrites
+  only the controllers that changed, and leaves any it doesn't know (ControllerMapping::known false). All 637 in
+  the posted templates are known. The dialog is ControllersDialog in LayoutDialogs.*: one Controller choice whose
+  items sum up each controller, with its fields below, rather than tabs. Page names (Page::name) and short rows (Page::knobsRead, buttonsRead) are kept. Knob display modes K-MIDI doesn't know are kept in
   Slot::otherDisplay, and custom_label is kept as read.
 - Knob display modes: the six used in posted templates (Layout.cpp, kKnobDisplays, in the order of KnobDisplay),
   with the names kmtHelper uses where the meaning isn't plain. What `bipolar_percent_50` shows isn't known; check
@@ -133,8 +137,9 @@ records the old path.
   written by K-MIDI has been loaded into Komplete Kontrol yet. The thread
   https://community.native-instruments.com/discussion/37781 has the forum's advice on step-down buttons.
 - Bank select isn't sent with program changes (forum posts do it with CC 0 and 32 buttons before a program change).
-- The new dialogs (Copy pages for another channel, Keyboard zones) and the Edit control dialog's new fields haven't
-  been tried with a screen reader yet.
+- The new dialogs (Copy pages for another channel, Keyboard zones, Wheels, touch strip and pedals) and the Edit
+  control dialog's new fields haven't been tried with a screen reader yet. In the controllers dialog, check that
+  the Tip CC number and Tip MIDI channel names are read after their labels change for a switch pedal.
 - On the keyboard: what a note button's toggle (or other) behaviour does with the note; how relative and
   relative_offset differ (probably two's complement and offset 64, unconfirmed); what bipolar_percent_50 shows.
 - New templates have no picture.
@@ -151,11 +156,8 @@ records the old path.
   - Keyboard zones: any number (some templates have one per key), `semitones_transpose` -60 to 60, `disable`,
     their own colour, `priority` (`plugin` or `keyzone`), `velocity_curve` (null for the default, `soft1` to
     `soft3`, `linear`, `hard1` to `hard3`).
-  - Wheels and touch strip: the pitch bend wheel can send a CC (11 templates) and the modulation wheel pitch
-    bend (1); `range` max goes up to 16383 for pitch bend; touch strip CC and range.
-  - Pedals: PedalExpression (continuous: CC, range, invert, swap_tip_ring), PedalSustain (switch with
-    mapping_tip and mapping_ring, gate, invert; or continuous), PedalAssign1 and 2 (null in every posted
-    template; kmtHelper offers off, continuous or switch).
+  - (Now offered: the wheels, touch strip and pedals, including pitch bend on either wheel and the two
+    assignable pedal sockets, which no posted template uses.)
   - Some Chase Bliss templates use CC 128 on channel 17 on purpose, apparently for controls that send nothing;
     K-MIDI reads them without error.
 - The Mac version builds and passes its tests in GitHub Actions but hasn't been tried on a Mac or with VoiceOver.

@@ -1,5 +1,6 @@
 #include "LayoutDialogs.h"
 
+#include <wx/checkbox.h>
 #include <wx/choice.h>
 #include <wx/menuitem.h>
 #include <wx/msgdlg.h>
@@ -17,8 +18,10 @@ namespace {
 // Adds a label and its control to a two-column grid. The label is created first, so Windows screen readers name the
 // control after it; VoiceOver is given the name explicitly.
 template <typename Control>
-Control* addRow(wxWindow* parent, wxFlexGridSizer* grid, const wxString& text, Control* control) {
+Control* addRow(wxWindow* parent, wxFlexGridSizer* grid, const wxString& text, Control* control,
+                wxStaticText** labelOut = nullptr) {
     auto* label = new wxStaticText(parent, wxID_ANY, text);
+    if (labelOut) *labelOut = label;
     grid->Add(label, 0, wxALIGN_CENTER_VERTICAL);
     control->MoveAfterInTabOrder(label);
     grid->Add(control, 1, wxEXPAND);
@@ -155,4 +158,236 @@ void KeyboardDialog::apply(kmidi::Layout& layout) const {
         layout.splitKeyboard(splitKey_->GetSelection() + 1, channelFrom(lowerChannel_), channelFrom(upperChannel_));
     else
         layout.wholeKeyboard(channelFrom(wholeChannel_));
+}
+
+// ---- Wheels, touch strip and pedals --------------------------------------------------------------
+
+namespace {
+
+// In the order of the Controllers struct
+const char* const kControllerNames[] = {"Pitch bend wheel", "Modulation wheel",   "Touch strip",       "Sustain pedal",
+                                        "Expression pedal", "Assignable pedal 1", "Assignable pedal 2"};
+constexpr int kControllerCount = 7;
+constexpr int kFirstPedal = 3;
+
+wxSpinCtrl* spin(wxWindow* parent, int maximum) {
+    return new wxSpinCtrl(parent, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxSP_ARROW_KEYS, 0,
+                          maximum, 0);
+}
+
+wxString channelText(int channel, int templateChannel) {
+    return channel == kTemplateChannel ? wxString::Format("channel %d (the template's)", templateChannel + 1)
+                                       : wxString::Format("channel %d", channel + 1);
+}
+
+wxString mappingText(const ControllerMapping& m, int templateChannel) {
+    return wxString::Format("%s on %s, %d to %d", m.pitchBend ? wxString("pitch bend") : wxString::Format("CC %d", m.cc),
+                            channelText(m.channel, templateChannel), m.minimum, m.maximum);
+}
+
+}  // namespace
+
+ControllersDialog::ControllersDialog(wxWindow* parent, const Controllers& controllers, int templateChannel)
+    : wxDialog(parent, wxID_ANY, "Wheels, touch strip and pedals"),
+      controllers_(controllers),
+      templateChannel_(templateChannel) {
+    auto* top = new wxBoxSizer(wxVERTICAL);
+    auto* grid = new wxFlexGridSizer(2, 6, 10);
+    grid->AddGrowableCol(1);
+    controller_ = addRow(this, grid, "C&ontroller:", new wxChoice(this, wxID_ANY));
+    for (int i = 0; i < kControllerCount; ++i) controller_->Append(itemText(i));
+    wxString modes[] = {"Off", "Continuous, such as an expression pedal", "Switch, such as a sustain pedal"};
+    pedalMode_ = addRow(this, grid, "&Pedal works as:",
+                        new wxChoice(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, 3, modes));
+    wxString sends[] = {"A CC", "Pitch bend"};
+    sends_ = addRow(this, grid, "&Sends:", new wxChoice(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, 2, sends));
+    cc_ = addRow(this, grid, "&CC number:", spin(this, 127), &ccLabel_);
+    channel_ = addRow(this, grid, "MIDI c&hannel:", channelChoice(this, templateChannel, kTemplateChannel),
+                      &channelLabel_);
+    ringCc_ = addRow(this, grid, "&Ring CC number:", spin(this, 127));
+    ringChannel_ = addRow(this, grid, "Ring MIDI cha&nnel:", channelChoice(this, templateChannel, kTemplateChannel));
+    minimum_ = addRow(this, grid, "&Lowest value:", spin(this, 16383));
+    maximum_ = addRow(this, grid, "H&ighest value:", spin(this, 16383));
+    grid->AddSpacer(0);
+    invert_ = new wxCheckBox(this, wxID_ANY, "Re&verse the pedal");
+    grid->Add(invert_);
+    grid->AddSpacer(0);
+    swap_ = new wxCheckBox(this, wxID_ANY, "S&wap tip and ring");
+    grid->Add(swap_);
+
+    help::set(controller_, "Controller", help::kControllersChoice);
+    help::set(pedalMode_, "Pedal works as", help::kControllersPedalMode);
+    help::set(sends_, "Sends", help::kControllersSends);
+    help::set(cc_, "CC number", help::kControllersCc);
+    help::set(channel_, "MIDI channel", help::kControllersChannel);
+    help::set(ringCc_, "Ring CC number", help::kControllersRing);
+    help::set(ringChannel_, "Ring MIDI channel", help::kControllersRing);
+    help::set(minimum_, "Lowest value", help::kControllersRange);
+    help::set(maximum_, "Highest value", help::kControllersRange);
+    help::set(invert_, "Reverse the pedal", help::kControllersInvert);
+    help::set(swap_, "Swap tip and ring", help::kControllersSwap);
+
+    controller_->Bind(wxEVT_CHOICE, [this](wxCommandEvent&) {
+        save(shown_);
+        controller_->SetString(shown_, itemText(shown_));
+        shown_ = controller_->GetSelection();
+        load(shown_);
+    });
+    pedalMode_->Bind(wxEVT_CHOICE, [this](wxCommandEvent&) {
+        // Show the settings the pedal has, or would have, when working the new way
+        const PedalSettings* p = pedalAt(shown_);
+        auto mode = static_cast<PedalSettings::Mode>(pedalMode_->GetSelection());
+        const ControllerMapping& m = mode == PedalSettings::Mode::Switch ? p->tip : p->continuous;
+        cc_->SetValue(m.cc);
+        channel_->SetSelection(m.channel == kTemplateChannel ? 0 : m.channel + 1);
+        minimum_->SetValue(m.minimum);
+        maximum_->SetValue(m.maximum);
+        updateEnabled();
+    });
+    sends_->Bind(wxEVT_CHOICE, [this](wxCommandEvent&) {
+        // The whole range of the new kind of message: 0 to 127 for a CC, 0 to 16383 for pitch bend
+        updateEnabled();
+        minimum_->SetValue(0);
+        maximum_->SetValue(sends_->GetSelection() == 1 ? 16383 : 127);
+    });
+
+    top->Add(grid, 1, wxEXPAND | wxALL, 10);
+    finish(this, top, help::kControllersDialog);
+    controller_->SetSelection(0);
+    load(0);
+    controller_->SetFocus();
+}
+
+ControllerMapping* ControllersDialog::mappingAt(int index) {
+    ControllerMapping* mappings[] = {&controllers_.pitchWheel, &controllers_.modWheel, &controllers_.touchStrip};
+    return index < kFirstPedal ? mappings[index] : nullptr;
+}
+
+PedalSettings* ControllersDialog::pedalAt(int index) {
+    PedalSettings* pedals[] = {&controllers_.sustain, &controllers_.expression, &controllers_.assign1,
+                               &controllers_.assign2};
+    return index >= kFirstPedal ? pedals[index - kFirstPedal] : nullptr;
+}
+
+wxString ControllersDialog::itemText(int index) const {
+    auto* self = const_cast<ControllersDialog*>(this);
+    wxString text = wxString(kControllerNames[index]) + ": ";
+    if (const ControllerMapping* m = self->mappingAt(index))
+        return text + (m->known ? mappingText(*m, templateChannel_) : wxString("kept as in the template"));
+    const PedalSettings& p = *self->pedalAt(index);
+    if (!p.known) return text + "kept as in the template";
+    switch (p.mode) {
+        case PedalSettings::Mode::Off: return text + "off";
+        case PedalSettings::Mode::Continuous:
+            return text + "continuous, " + mappingText(p.continuous, templateChannel_) + (p.invert ? ", reversed" : "");
+        case PedalSettings::Mode::Switch:
+            return text + wxString::Format("switch, tip CC %d on %s, ring CC %d on %s%s", p.tip.cc,
+                                           channelText(p.tip.channel, templateChannel_), p.ring.cc,
+                                           channelText(p.ring.channel, templateChannel_), p.invert ? ", reversed" : "");
+    }
+    return text;
+}
+
+void ControllersDialog::load(int index) {
+    auto setChannel = [](wxChoice* choice, int channel) {
+        choice->SetSelection(channel == kTemplateChannel ? 0 : channel + 1);
+    };
+    const ControllerMapping* m = mappingAt(index);
+    const PedalSettings* p = pedalAt(index);
+    // A switch pedal shows its tip in the main fields and its ring below
+    const ControllerMapping& main = m ? *m : p->mode == PedalSettings::Mode::Switch ? p->tip : p->continuous;
+    pedalMode_->SetSelection(p ? static_cast<int>(p->mode) : 0);
+    sends_->SetSelection(main.pitchBend ? 1 : 0);
+    cc_->SetValue(main.cc);
+    setChannel(channel_, main.channel);
+    ringCc_->SetValue(p ? p->ring.cc : 65);
+    setChannel(ringChannel_, p ? p->ring.channel : kTemplateChannel);
+    minimum_->SetValue(main.minimum);
+    maximum_->SetValue(main.maximum);
+    invert_->SetValue(p && p->invert);
+    swap_->SetValue(p && p->swapTipRing);
+    updateEnabled();
+}
+
+void ControllersDialog::save(int index) {
+    auto fill = [this](ControllerMapping& m, bool pitchBendAllowed) {
+        m.pitchBend = pitchBendAllowed && sends_->GetSelection() == 1;
+        m.cc = cc_->GetValue();
+        m.channel = channelFrom(channel_);
+        m.minimum = minimum_->GetValue();
+        m.maximum = maximum_->GetValue();
+    };
+    if (ControllerMapping* m = mappingAt(index)) {
+        if (m->known) fill(*m, true);
+        return;
+    }
+    PedalSettings& p = *pedalAt(index);
+    if (!p.known) return;
+    p.mode = static_cast<PedalSettings::Mode>(pedalMode_->GetSelection());
+    if (p.mode == PedalSettings::Mode::Continuous) {
+        fill(p.continuous, false);
+        p.swapTipRing = swap_->GetValue();
+    } else if (p.mode == PedalSettings::Mode::Switch) {
+        fill(p.tip, false);
+        p.ring.cc = ringCc_->GetValue();
+        p.ring.channel = channelFrom(ringChannel_);
+        p.ring.minimum = p.tip.minimum;
+        p.ring.maximum = p.tip.maximum;
+    }
+    if (p.mode != PedalSettings::Mode::Off) p.invert = invert_->GetValue();
+}
+
+void ControllersDialog::updateEnabled() {
+    int index = controller_->GetSelection();
+    bool pedal = index >= kFirstPedal;
+    bool known = pedal ? pedalAt(index)->known : mappingAt(index)->known;
+    auto mode = static_cast<PedalSettings::Mode>(pedalMode_->GetSelection());
+    bool on = known && (!pedal || mode != PedalSettings::Mode::Off);
+    bool isSwitch = pedal && mode == PedalSettings::Mode::Switch;
+    bool pitchBend = !pedal && sends_->GetSelection() == 1;
+    pedalMode_->Enable(known && pedal);
+    sends_->Enable(known && !pedal);
+    cc_->Enable(on && !pitchBend);
+    channel_->Enable(on);
+    ringCc_->Enable(on && isSwitch);
+    ringChannel_->Enable(on && isSwitch);
+    minimum_->Enable(on);
+    maximum_->Enable(on);
+    invert_->Enable(on && pedal);
+    swap_->Enable(on && pedal && mode == PedalSettings::Mode::Continuous);
+    int top = pitchBend ? 16383 : 127;
+    minimum_->SetRange(0, top);
+    maximum_->SetRange(0, top);
+    // A switch's main fields are its tip's, and its values those sent when released and pressed
+    wxString ccText = isSwitch ? "Tip &CC number:" : "&CC number:";
+    wxString channelLabelText = isSwitch ? "Tip MIDI c&hannel:" : "MIDI c&hannel:";
+    if (ccLabel_->GetLabel() != ccText) {
+        ccLabel_->SetLabel(ccText);
+        a11y::setName(cc_, isSwitch ? "Tip CC number" : "CC number");
+        channelLabel_->SetLabel(channelLabelText);
+        a11y::setName(channel_, isSwitch ? "Tip MIDI channel" : "MIDI channel");
+    }
+}
+
+bool ControllersDialog::TransferDataFromWindow() {
+    save(shown_);
+    for (int i = 0; i < kControllerCount; ++i) {
+        const ControllerMapping* m = mappingAt(i);
+        const PedalSettings* p = pedalAt(i);
+        const ControllerMapping* check = m ? m
+                                         : p->mode == PedalSettings::Mode::Continuous ? &p->continuous
+                                         : p->mode == PedalSettings::Mode::Switch     ? &p->tip
+                                                                                       : nullptr;
+        if (check && check->minimum > check->maximum) {
+            controller_->SetSelection(i);
+            shown_ = i;
+            load(i);
+            wxMessageBox(wxString::Format("The %s's lowest value must not be above its highest value.",
+                                          wxString(kControllerNames[i]).Lower()),
+                         GetTitle(), wxOK | wxICON_WARNING, this);
+            minimum_->SetFocus();
+            return false;
+        }
+    }
+    return true;
 }
