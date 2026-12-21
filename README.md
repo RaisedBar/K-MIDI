@@ -19,6 +19,7 @@ Narrator), and every command can be reached from the keyboard.
 - [Templates the program writes](#templates-the-program-writes)
 - [Opening an existing template](#opening-an-existing-template)
 - [Instruments with two parts](#instruments-with-two-parts)
+- [Keyboard zones](#keyboard-zones)
 - [Wheels, touch strip and pedals](#wheels-touch-strip-and-pedals)
 - [Finished templates](#finished-templates)
 - [Instrument file formats](#instrument-file-formats)
@@ -521,7 +522,8 @@ names and any placed in the template. In the unlikely case that none are left, t
 The rest of a **new template** is set as Komplete Kontrol sets it, until you change the wheels, touch strip and
 pedals with Layout > Wheels, touch strip and pedals:
 
-- Keys: the whole keyboard (or the zones set with Keyboard zones), no transposition, the template's colour
+- Keys: the whole keyboard (or the zones set with Keyboard zones), no transposition, the template's colour, the
+  keyboard's velocity curve, priority Plugin
 - Mod wheel: CC 1, 0 to 127
 - Pitch bend wheel: pitch bend, 0 to 16383
 - Touch strip: CC 5, 0 to 127
@@ -572,18 +574,39 @@ between channels.
 - **Layout > Copy pages for another channel** adds copies of pages after the last page, with every control set to
   the channel you choose (it starts at the channel after the template's). Lay out one part, copy its pages for
   the other part, then edit the copies' labels so the keyboard's display says which part each is for.
-- **Layout > Keyboard zones** sets the keys to *One zone for the whole keyboard*, on the template's channel or
-  another, or *Split into a lower and an upper zone*, with the first key of the upper zone (named as Komplete
-  Kontrol names notes, with middle C, note 60, as C3) and a channel for each zone. A new split puts the lower zone
-  on the template's channel and the upper zone on the next channel. You hear the zones after a change, e.g. "The
-  keyboard has 2 zones: C-2 to B2 on channel 1, C3 to G8 on channel 2."
+- **Layout > Keyboard zones** splits the keyboard into zones: see [Keyboard zones](#keyboard-zones). To split it
+  between two parts, choose the zone and press Split this zone: the keys from middle C up go to the next channel.
 
 A Kontrol S MK3 template can't play two channels from the same key, so to layer two sounds use the instrument's
-own layer or dual mode, playing it on one channel. Templates opened with more than two zones keep them until you
-change them with Keyboard zones.
+own layer or dual mode, playing it on one channel.
 
 The wheels, pedals and touch strip can each have a channel of their own (see
 [Wheels, touch strip and pedals](#wheels-touch-strip-and-pedals)), but not one for each zone.
+
+## Keyboard zones
+
+Layout > Keyboard zones sets the keyboard's zones. Each zone is a range of keys next to each other, counting up
+from the lowest key, with its own settings. The **Zone** list (Alt+Z) chooses a zone, and its settings are shown
+below. Each item sums up the zone, e.g. "Zone 2: C3 to G8, channel 2, transposed down 12", and changes are kept as
+you move between zones. OK saves them all, Undo takes them back, and you hear the zones afterwards, e.g. "The
+keyboard has 2 zones: C-2 to B2 on channel 1, C3 to G8 on channel 2."
+
+- **Highest key** (Alt+K): the zone's top key, named as Komplete Kontrol names notes, with middle C (note 60) as C3; the
+  next zone starts at the key above. The last zone always ends at the top key, and the next zone must keep at
+  least one key: OK says so otherwise.
+- **MIDI channel**: the template's channel, or another one.
+- **Transpose (semitones)**: -60 to 60; 12 is an octave.
+- **Colour**: *The template's colour* (as in a new template), *The keyboard's default*, or one of the colours.
+- **Velocity curve**: *The keyboard's setting*, or Soft 1 to 3, Linear, or Hard 1 to 3.
+- **Priority**: *Plugin* or *Keyzone*, a setting Komplete Kontrol stores whose effect hasn't been worked out. New
+  zones have Plugin.
+- **Turn this zone off**: its keys send nothing.
+- **Split this zone** (Alt+S) divides the zone in two, at middle C if that is inside it, otherwise in the middle.
+  The new upper zone has the same settings, on the next channel.
+- **Join with the next zone** (Alt+J) joins the zone with the one above it.
+
+Zones from an opened template, however many, are kept until you change them, with any settings K-MIDI doesn't
+know.
 
 ## Wheels, touch strip and pedals
 
@@ -843,6 +866,7 @@ test files are copied from Asp's tests.
 - buttons that step through named values
 - note buttons and relative knobs read, written and placed
 - the wheels, touch strip and pedals read and set, with only the ones changed rewritten
+- keyboard zones split and joined, and their settings written, read back and kept
 - channels and keyboard zones: copying pages for another channel, placing and switching controls on other
   channels, splitting the keyboard, and controls K-MIDI can't edit being kept as they were
 - the finished templates in `templates/` read and write back byte for byte

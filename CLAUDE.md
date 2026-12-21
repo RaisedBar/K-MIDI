@@ -83,7 +83,11 @@ records the old path.
   moves it only from a slot on the template's channel. The wheels, pedals and touch strip always follow the
   template's channel. Reading a `.kmt`, the template's channel is the one most controls use.
 - Keyboard zones (Layout::zones) are contiguous, each ending at its upper_key, so a template can split but not
-  layer two channels. The zone dialog offers whole or split only; templates with more zones keep them.
+  layer two channels. Any number of zones; KeyboardDialog (LayoutDialogs.*) shows one at a time from a Zone choice,
+  with Split this zone (Layout::splitZone, at middle C if inside, the upper part on the next channel) and Join with
+  the next zone. KeyZone::followTemplateColour is true for new zones (written as the template's colour) and false
+  for zones read from a template. velocityCurve "" is null; priority "" means the template left it out, and it
+  stays out.
 - Opening a template and saving it must not change it: all 91 posted templates write back unchanged
   (`KMidiTests --templates`, checked 2026-12-21). Run that check after changing the reader or writer.
 - Controls K-MIDI can't edit (note_on, relative behaviours, CC 128 or channel 17, anything else unknown) are kept
@@ -153,9 +157,8 @@ records the old path.
   - Template: picture (`image_data`, a data URL of a 1280 by 212 WebP, PNG or JPEG; 74 templates),
     `hide_template_name` (75), `midi_output_preference` (null for the keyboard's setting, `usb_priority`,
     `din_priority`, `dual`).
-  - Keyboard zones: any number (some templates have one per key), `semitones_transpose` -60 to 60, `disable`,
-    their own colour, `priority` (`plugin` or `keyzone`), `velocity_curve` (null for the default, `soft1` to
-    `soft3`, `linear`, `hard1` to `hard3`).
+  - (Now offered: keyboard zones, any number, with transposition, colour, velocity curve, priority and turning a
+    zone off. What priority does isn't known.)
   - (Now offered: the wheels, touch strip and pedals, including pitch bend on either wheel and the two
     assignable pedal sockets, which no posted template uses.)
   - Some Chase Bliss templates use CC 128 on channel 17 on purpose, apparently for controls that send nothing;

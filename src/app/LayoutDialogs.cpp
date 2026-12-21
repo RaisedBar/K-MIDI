@@ -1,5 +1,9 @@
 #include "LayoutDialogs.h"
 
+#include <algorithm>
+#include <cstdlib>
+
+#include <wx/button.h>
 #include <wx/checkbox.h>
 #include <wx/choice.h>
 #include <wx/menuitem.h>
@@ -101,64 +105,179 @@ int CopyPagesDialog::channel() const { return channel_->GetSelection(); }
 // ---- Keyboard -----------------------------------------------------------------------------------
 
 KeyboardDialog::KeyboardDialog(wxWindow* parent, const kmidi::Layout& layout)
-    : wxDialog(parent, wxID_ANY, "Keyboard zones") {
+    : wxDialog(parent, wxID_ANY, "Keyboard zones"), layout_(layout) {
+    if (layout_.zones.empty()) layout_.zones.emplace_back();
     auto* top = new wxBoxSizer(wxVERTICAL);
-    const std::vector<KeyZone>& zones = layout.zones;
-    if (zones.size() > 2)
-        top->Add(new wxStaticText(this, wxID_ANY,
-                                  wxString::Format("This template's keyboard has %zu zones. OK replaces them with "
-                                                   "the zones set here.",
-                                                   zones.size())),
-                 0, wxALL, 10);
     auto* grid = new wxFlexGridSizer(2, 6, 10);
     grid->AddGrowableCol(1);
-    wxString modes[] = {"One zone for the whole keyboard", "Split into a lower and an upper zone"};
-    mode_ = addRow(this, grid, "&Keyboard:", new wxChoice(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, 2, modes));
-    bool split = zones.size() == 2;
-    mode_->SetSelection(split ? 1 : 0);
+    zone_ = addRow(this, grid, "&Zone:", new wxChoice(this, wxID_ANY));
+    highestKey_ = addRow(this, grid, "Highest &key:", new wxChoice(this, wxID_ANY));
+    for (int key = 0; key <= 127; ++key) highestKey_->Append(wxString::FromUTF8(noteDescription(key)));
+    channel_ = addRow(this, grid, "MIDI c&hannel:", channelChoice(this, layout_.midiChannel, kTemplateChannel));
+    transpose_ = addRow(this, grid, "&Transpose (semitones):",
+                        new wxSpinCtrl(this, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize,
+                                       wxSP_ARROW_KEYS, -60, 60, 0));
+    colour_ = addRow(this, grid, "C&olour:", new wxChoice(this, wxID_ANY));
+    curve_ = addRow(this, grid, "&Velocity curve:", new wxChoice(this, wxID_ANY));
+    priority_ = addRow(this, grid, "&Priority:", new wxChoice(this, wxID_ANY));
+    grid->AddSpacer(0);
+    off_ = new wxCheckBox(this, wxID_ANY, "Turn this zone o&ff");
+    grid->Add(off_);
+    auto* buttons = new wxBoxSizer(wxHORIZONTAL);
+    split_ = new wxButton(this, wxID_ANY, "&Split this zone");
+    join_ = new wxButton(this, wxID_ANY, "&Join with the next zone");
+    buttons->Add(split_, 0, wxRIGHT, 10);
+    buttons->Add(join_);
 
-    int templateChannel = layout.midiChannel;
-    wholeChannel_ = addRow(this, grid, "Channel for the &whole keyboard:",
-                           channelChoice(this, templateChannel, zones.size() == 1 ? zones[0].channel : kTemplateChannel));
+    help::set(zone_, "Zone", help::kKeyboardZone);
+    help::set(highestKey_, "Highest key", help::kKeyboardHighestKey);
+    help::set(channel_, "MIDI channel", help::kKeyboardChannel);
+    help::set(transpose_, "Transpose", help::kKeyboardTranspose);
+    help::set(colour_, "Colour", help::kKeyboardColour);
+    help::set(curve_, "Velocity curve", help::kKeyboardCurve);
+    help::set(priority_, "Priority", help::kKeyboardPriority);
+    help::set(off_, "Turn this zone off", help::kKeyboardOff);
+    help::set(split_, "Split this zone", help::kKeyboardSplit);
+    help::set(join_, "Join with the next zone", help::kKeyboardJoin);
 
-    splitKey_ = addRow(this, grid, "Lowest key of the &upper zone:", new wxChoice(this, wxID_ANY));
-    for (int key = 1; key <= 127; ++key)
-        splitKey_->Append(wxString::FromUTF8(noteDescription(key)));
-    int lowestUpper = split ? zones[0].highestKey + 1 : 60;
-    splitKey_->SetSelection(std::clamp(lowestUpper, 1, 127) - 1);
-    // A new split sends the upper keys to a second part on the next channel, as the UDO Super Gemini does
-    lowerChannel_ = addRow(this, grid, "Channel for the l&ower zone:",
-                           channelChoice(this, templateChannel, split ? zones[0].channel : kTemplateChannel));
-    upperChannel_ = addRow(this, grid, "Channel for the u&pper zone:",
-                           channelChoice(this, templateChannel, split ? zones[1].channel : (templateChannel + 1) % 16));
-
-    help::set(mode_, "Keyboard", help::kKeyboardMode);
-    help::set(wholeChannel_, "Channel for the whole keyboard", help::kKeyboardWholeChannel);
-    help::set(splitKey_, "Lowest key of the upper zone", help::kKeyboardSplitKey);
-    help::set(lowerChannel_, "Channel for the lower zone", help::kKeyboardLowerChannel);
-    help::set(upperChannel_, "Channel for the upper zone", help::kKeyboardUpperChannel);
-    mode_->Bind(wxEVT_CHOICE, [this](wxCommandEvent&) { updateEnabled(); });
+    zone_->Bind(wxEVT_CHOICE, [this](wxCommandEvent&) {
+        int wanted = zone_->GetSelection();
+        if (!save(shown_)) {
+            zone_->SetSelection(shown_);
+            return;
+        }
+        zone_->SetString(shown_, itemText(shown_));
+        shown_ = wanted;
+        load(shown_);
+    });
+    split_->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { onSplit(); });
+    join_->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { onJoin(); });
 
     top->Add(grid, 1, wxEXPAND | wxALL, 10);
+    top->Add(buttons, 0, wxLEFT | wxRIGHT | wxBOTTOM, 10);
     finish(this, top, help::kKeyboardDialog);
-    updateEnabled();
-    mode_->SetFocus();
+    refreshZones(0);
+    zone_->SetFocus();
 }
 
-void KeyboardDialog::updateEnabled() {
-    bool split = mode_->GetSelection() == 1;
-    wholeChannel_->Enable(!split);
-    splitKey_->Enable(split);
-    lowerChannel_->Enable(split);
-    upperChannel_->Enable(split);
+wxString KeyboardDialog::itemText(int index) const {
+    const KeyZone& z = layout_.zones[index];
+    int channel = layout_.channelOf(z.channel) + 1;
+    wxString text = wxString::Format("Zone %d: %s to %s, channel %d%s", index + 1,
+                                     wxString::FromUTF8(noteName(layout_.zoneLowestKey(index))),
+                                     wxString::FromUTF8(noteName(z.highestKey)), channel,
+                                     z.channel == kTemplateChannel ? " (the template's)" : "");
+    if (z.transpose) text += wxString::Format(", transposed %s %d", z.transpose > 0 ? "up" : "down", std::abs(z.transpose));
+    if (z.disabled) text += ", turned off";
+    return text;
 }
 
-void KeyboardDialog::apply(kmidi::Layout& layout) const {
-    if (mode_->GetSelection() == 1)
-        layout.splitKeyboard(splitKey_->GetSelection() + 1, channelFrom(lowerChannel_), channelFrom(upperChannel_));
-    else
-        layout.wholeKeyboard(channelFrom(wholeChannel_));
+void KeyboardDialog::refreshZones(int select) {
+    zone_->Clear();
+    for (int i = 0; i < static_cast<int>(layout_.zones.size()); ++i) zone_->Append(itemText(i));
+    shown_ = std::clamp(select, 0, static_cast<int>(layout_.zones.size()) - 1);
+    zone_->SetSelection(shown_);
+    load(shown_);
 }
+
+void KeyboardDialog::load(int index) {
+    const KeyZone& z = layout_.zones[index];
+    bool last = index + 1 == static_cast<int>(layout_.zones.size());
+    highestKey_->SetSelection(std::clamp(z.highestKey, 0, 127));
+    highestKey_->Enable(!last);  // the last zone always ends at the top key
+    channel_->SetSelection(z.channel == kTemplateChannel ? 0 : z.channel + 1);
+    transpose_->SetValue(z.transpose);
+
+    colourNames_ = colourChoices(z.followTemplateColour ? std::string("Violet") : z.colour);
+    colour_->Clear();
+    colour_->Append("The template's colour");
+    for (const std::string& c : colourNames_) colour_->Append(wxString::FromUTF8(colourLabel(c)));
+    colour_->SetSelection(z.followTemplateColour
+                              ? 0
+                              : 1 + static_cast<int>(std::find(colourNames_.begin(), colourNames_.end(), z.colour) -
+                                                     colourNames_.begin()));
+
+    curveNames_.clear();
+    curve_->Clear();
+    for (const VelocityCurveInfo& curve : kVelocityCurves) {
+        curveNames_.push_back(curve.kmtName);
+        curve_->Append(curve.label);
+    }
+    if (std::find(curveNames_.begin(), curveNames_.end(), z.velocityCurve) == curveNames_.end()) {
+        curveNames_.push_back(z.velocityCurve);
+        curve_->Append(wxString::FromUTF8("As in the template (" + z.velocityCurve + ")"));
+    }
+    curve_->SetSelection(static_cast<int>(std::find(curveNames_.begin(), curveNames_.end(), z.velocityCurve) -
+                                          curveNames_.begin()));
+
+    priorityNames_ = {"plugin", "keyzone"};
+    priority_->Clear();
+    priority_->Append("Plugin");
+    priority_->Append("Keyzone");
+    if (z.priority != "plugin" && z.priority != "keyzone") {
+        priorityNames_.push_back(z.priority);
+        priority_->Append(z.priority.empty() ? wxString("Not set, as in the template")
+                                             : wxString::FromUTF8("As in the template (" + z.priority + ")"));
+    }
+    priority_->SetSelection(static_cast<int>(std::find(priorityNames_.begin(), priorityNames_.end(), z.priority) -
+                                             priorityNames_.begin()));
+    off_->SetValue(z.disabled);
+    split_->Enable(z.highestKey > layout_.zoneLowestKey(index));
+    join_->Enable(!last);
+}
+
+bool KeyboardDialog::save(int index) {
+    KeyZone& z = layout_.zones[index];
+    bool last = index + 1 == static_cast<int>(layout_.zones.size());
+    int highest = last ? 127 : highestKey_->GetSelection();
+    int lowest = layout_.zoneLowestKey(index);
+    int nextHighest = last ? 128 : layout_.zones[index + 1].highestKey;
+    if (highest < lowest || highest >= nextHighest) {
+        wxMessageBox(wxString::Format("Zone %d's highest key must be from %s, its lowest key, up to %s, so the next "
+                                      "zone keeps at least one key. To make a zone bigger than that, join zones.",
+                                      index + 1, wxString::FromUTF8(noteName(lowest)),
+                                      wxString::FromUTF8(noteName(nextHighest - 1))),
+                     GetTitle(), wxOK | wxICON_WARNING, this);
+        highestKey_->SetFocus();
+        return false;
+    }
+    z.highestKey = highest;
+    z.channel = channelFrom(channel_);
+    z.transpose = transpose_->GetValue();
+    int colour = colour_->GetSelection();
+    if (colour == 0) {
+        z.followTemplateColour = true;
+    } else if (colour > 0 && colour <= static_cast<int>(colourNames_.size())) {
+        bool same = !z.followTemplateColour && z.colour == colourNames_[colour - 1];
+        if (!same) {
+            z.followTemplateColour = false;
+            z.colour = colourNames_[colour - 1];
+        }
+    }
+    if (int c = curve_->GetSelection(); c >= 0 && c < static_cast<int>(curveNames_.size())) z.velocityCurve = curveNames_[c];
+    if (int p = priority_->GetSelection(); p >= 0 && p < static_cast<int>(priorityNames_.size()))
+        z.priority = priorityNames_[p];
+    z.disabled = off_->GetValue();
+    return true;
+}
+
+void KeyboardDialog::onSplit() {
+    if (!save(shown_)) return;
+    if (!layout_.splitZone(shown_)) return;
+    refreshZones(shown_);
+    a11y::announce(this, wxString::Format("Split into %s and %s.", itemText(shown_), itemText(shown_ + 1)));
+    zone_->SetFocus();
+}
+
+void KeyboardDialog::onJoin() {
+    if (!save(shown_)) return;
+    if (!layout_.joinZoneWithNext(shown_)) return;
+    refreshZones(shown_);
+    a11y::announce(this, "Joined. " + itemText(shown_) + ".");
+    zone_->SetFocus();
+}
+
+bool KeyboardDialog::TransferDataFromWindow() { return save(shown_); }
 
 // ---- Wheels, touch strip and pedals --------------------------------------------------------------
 

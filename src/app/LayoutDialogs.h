@@ -7,6 +7,7 @@
 #include "Kmt.h"
 #include "Layout.h"
 
+class wxButton;
 class wxCheckBox;
 class wxChoice;
 class wxSpinCtrl;
@@ -28,20 +29,38 @@ private:
     wxChoice* channel_ = nullptr;
 };
 
-// Sets the keyboard to one zone, or splits it into two zones on different channels
+// Sets the keyboard's zones: each zone's keys, channel, transposition, colour, velocity curve and priority, and
+// whether it is turned off. One zone is shown at a time, chosen from a list; zones can be split and joined.
 class KeyboardDialog : public wxDialog {
 public:
     KeyboardDialog(wxWindow* parent, const kmidi::Layout& layout);
-    // Applies the choices to a layout's zones
-    void apply(kmidi::Layout& layout) const;
+    // Applies the zones to a layout
+    void apply(kmidi::Layout& layout) const { layout.zones = layout_.zones; }
 
 private:
-    void updateEnabled();
-    wxChoice* mode_ = nullptr;
-    wxChoice* wholeChannel_ = nullptr;
-    wxChoice* splitKey_ = nullptr;
-    wxChoice* lowerChannel_ = nullptr;
-    wxChoice* upperChannel_ = nullptr;
+    void load(int index);
+    bool save(int index);  // false, with a message, if the zone's highest key isn't possible
+    void refreshZones(int select);
+    wxString itemText(int index) const;
+    void onSplit();
+    void onJoin();
+    bool TransferDataFromWindow() override;
+
+    kmidi::Layout layout_;  // a copy, for its zones and channel
+    int shown_ = 0;
+    std::vector<std::string> colourNames_;   // the colour each item of colour_ after the first stands for
+    std::vector<std::string> curveNames_;    // the velocity curve each item of curve_ stands for
+    std::vector<std::string> priorityNames_; // the priority each item of priority_ stands for
+    wxChoice* zone_ = nullptr;
+    wxChoice* highestKey_ = nullptr;
+    wxChoice* channel_ = nullptr;
+    wxSpinCtrl* transpose_ = nullptr;
+    wxChoice* colour_ = nullptr;
+    wxChoice* curve_ = nullptr;
+    wxChoice* priority_ = nullptr;
+    wxCheckBox* off_ = nullptr;
+    wxButton* split_ = nullptr;
+    wxButton* join_ = nullptr;
 };
 
 // Sets what the wheels, touch strip and pedals send. One controller is shown at a time, chosen from a list.

@@ -301,10 +301,15 @@ std::string writeKmt(const Layout& layout, const Instrument& instrument, std::ve
             json base = json::parse(zone.base, nullptr, false);
             if (base.is_object()) z = base;
         }
-        if (!zone.colour.empty())
-            z["color"] = zone.colour;
-        else if (zone.base.empty())
-            z["color"] = layout.colour;
+        z["color"] = zone.followTemplateColour ? layout.colour : zone.colour;
+        if (!zone.velocityCurve.empty())
+            z["velocity_curve"] = zone.velocityCurve;
+        else if (z.contains("velocity_curve"))  // left out if the template leaves it out
+            z["velocity_curve"] = nullptr;
+        if (zone.priority.empty())
+            z.erase("priority");
+        else
+            z["priority"] = zone.priority;
         z["disable"] = zone.disabled;
         z["midi_channel"] = std::clamp(layout.channelOf(zone.channel), 0, 15);
         z["semitones_transpose"] = zone.transpose;
@@ -446,8 +451,13 @@ Layout parseKmt(const std::string& text) {
         int channel = z.value("midi_channel", layout.midiChannel);
         zone.channel = channel == layout.midiChannel ? kTemplateChannel : channel;
         zone.transpose = z.value("semitones_transpose", 0);
+        zone.followTemplateColour = false;
         zone.colour = z.contains("color") && z["color"].is_string() ? z["color"].get<std::string>() : "";
         zone.disabled = z.value("disable", false);
+        zone.velocityCurve = z.contains("velocity_curve") && z["velocity_curve"].is_string()
+                                 ? z["velocity_curve"].get<std::string>()
+                                 : "";
+        zone.priority = z.contains("priority") && z["priority"].is_string() ? z["priority"].get<std::string>() : "";
         zone.base = z.dump();
         layout.zones.push_back(zone);
     }

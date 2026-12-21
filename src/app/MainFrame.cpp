@@ -733,12 +733,7 @@ void MainFrame::onKeyboard() {
     if (dialog.ShowModal() != wxID_OK) return;
     kmidi::Layout changed = layout_;
     dialog.apply(changed);
-    // The zones as they were, if only their other settings differ, so OK without changes changes nothing
-    bool same = changed.zones.size() == layout_.zones.size();
-    for (size_t i = 0; same && i < changed.zones.size(); ++i)
-        same = changed.zones[i].highestKey == layout_.zones[i].highestKey &&
-               changed.zones[i].channel == layout_.zones[i].channel;
-    if (same) return;
+    if (changed.zones == layout_.zones) return;
     kmidi::Layout before = layout_;
     layout_.zones = changed.zones;
     recordChange("Change keyboard zones", before, selectedSlot());
@@ -761,8 +756,11 @@ std::string MainFrame::keyboardText() const {
     std::string text = "The keyboard has " + std::to_string(layout_.zones.size()) + " zones:";
     int lowest = 0;
     for (const KeyZone& zone : layout_.zones) {
-        text += " " + noteName(lowest) + " to " + noteName(zone.highestKey) + " on channel " + channel(zone.channel) +
-                (zone.disabled ? " (turned off)" : "") + ",";
+        text += " " + noteName(lowest) + " to " + noteName(zone.highestKey) + " on channel " + channel(zone.channel);
+        if (zone.transpose)
+            text += std::string(", transposed ") + (zone.transpose > 0 ? "up " : "down ") +
+                    std::to_string(std::abs(zone.transpose));
+        text += std::string(zone.disabled ? " (turned off)" : "") + ",";
         lowest = zone.highestKey + 1;
     }
     text.back() = '.';

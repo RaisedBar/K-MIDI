@@ -283,6 +283,34 @@ void Layout::wholeKeyboard(int channel) {
     zones = {zone};
 }
 
+int Layout::zoneLowestKey(int index) const { return index <= 0 ? 0 : zones[index - 1].highestKey + 1; }
+
+bool Layout::splitZone(int index) {
+    if (index < 0 || index >= static_cast<int>(zones.size())) return false;
+    int lowest = zoneLowestKey(index), highest = zones[index].highestKey;
+    if (highest <= lowest) return false;
+    int lowerTop = lowest < 60 && 60 <= highest ? 59 : (lowest + highest) / 2;
+    KeyZone upper = zones[index];
+    upper.channel = (channelOf(upper.channel) + 1) % 16;
+    if (upper.channel == midiChannel) upper.channel = kTemplateChannel;
+    zones[index].highestKey = lowerTop;
+    zones.insert(zones.begin() + index + 1, upper);
+    return true;
+}
+
+bool Layout::joinZoneWithNext(int index) {
+    if (index < 0 || index + 1 >= static_cast<int>(zones.size())) return false;
+    zones[index].highestKey = zones[index + 1].highestKey;
+    zones.erase(zones.begin() + index + 1);
+    return true;
+}
+
+// As kmtHelper, a template editor posted in the Native Instruments forum, lists them
+const std::vector<VelocityCurveInfo> kVelocityCurves = {
+    {"", "The keyboard's setting"}, {"soft1", "Soft 1"}, {"soft2", "Soft 2"}, {"soft3", "Soft 3"},
+    {"linear", "Linear"},           {"hard1", "Hard 1"}, {"hard2", "Hard 2"}, {"hard3", "Hard 3"},
+};
+
 Layout autoLayout(const Instrument& instrument) {
     Layout layout;
     layout.name = instrument.name;

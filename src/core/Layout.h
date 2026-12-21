@@ -102,13 +102,23 @@ std::string describe(SlotId id);
 struct KeyZone {
     int highestKey = 127;
     int channel = kTemplateChannel;
-    int transpose = 0;   // semitones
-    std::string colour;  // empty: the template's colour
-    bool disabled = false;
-    // The zone's .kmt JSON as read from a template, so its other settings (velocity curve, priority) are kept
+    int transpose = 0;                  // semitones
+    bool followTemplateColour = true;   // the keys take the template's colour, as in a new template
+    std::string colour;                 // otherwise this colour; "" is the keyboard's default
+    bool disabled = false;              // the zone's keys send nothing
+    std::string velocityCurve;          // "" for the keyboard's setting (null), or soft1 ... hard3, linear
+    std::string priority = "plugin";    // .kmt priority, "plugin" or "keyzone"; "" if a template leaves it out
+    // The zone's .kmt JSON as read from a template, so any other settings are kept
     std::string base;
     bool operator==(const KeyZone&) const = default;
 };
+
+// Velocity curves for a zone: the .kmt name ("" for the keyboard's setting) and the name shown
+struct VelocityCurveInfo {
+    const char* kmtName;
+    const char* label;
+};
+extern const std::vector<VelocityCurveInfo> kVelocityCurves;
 
 // Note names as Komplete Kontrol shows them, where middle C (60) is C3: "C3", "F#-1"
 std::string noteName(int note);
@@ -182,6 +192,13 @@ public:
     void splitKeyboard(int lowestUpperKey, int lowerChannel, int upperChannel);
     // One zone for the whole keyboard, on the channel
     void wholeKeyboard(int channel);
+    // The lowest key of a zone: the key after the previous zone's highest
+    int zoneLowestKey(int index) const;
+    // Splits a zone of two or more keys in two: at middle C if that is inside it, otherwise in the middle. The new
+    // upper zone has the same settings, on the channel after the zone's. Returns false if it is one key.
+    bool splitZone(int index);
+    // Joins a zone with the one after it, which it takes the keys of. Returns false for the last zone.
+    bool joinZoneWithNext(int index);
 
 private:
     static int linear(SlotId id) { return id.page * kControlsPerRow + id.index; }

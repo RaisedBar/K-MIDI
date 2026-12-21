@@ -586,6 +586,57 @@ static void testControllers() {
     CHECK(changed == sample);
 }
 
+// Keyboard zones: splitting and joining, and each zone's transposition, colour, velocity curve, priority and
+// turning it off
+static void testZones() {
+    Instrument none;
+    Layout layout;
+    layout.midiChannel = 0;
+    CHECK(layout.splitZone(0));  // at middle C, the upper zone on the next channel
+    CHECK(layout.zones.size() == 2 && layout.zones[0].highestKey == 59 && layout.zones[1].channel == 1);
+    CHECK(layout.zoneLowestKey(1) == 60);
+    CHECK(layout.splitZone(1));  // 60 to 127 has no middle C inside to split at, so in the middle
+    CHECK(layout.zones[1].highestKey == 93 && layout.zones[2].channel == 2);
+    CHECK(layout.joinZoneWithNext(1) && layout.zones.size() == 2 && layout.zones[1].highestKey == 127);
+    CHECK(!layout.joinZoneWithNext(1));
+    Layout oneKey;
+    oneKey.zones = {KeyZone{0}, KeyZone{}};
+    CHECK(!oneKey.splitZone(0));
+    // The upper zone of a split whose lower zone is on channel 16 wraps round to channel 1, the template's
+    Layout wrap;
+    wrap.zones[0].channel = 15;
+    CHECK(wrap.splitZone(0) && wrap.zones[1].channel == kTemplateChannel);
+
+    // A new zone takes the template's colour; set zone settings are written
+    layout.colour = "Red";
+    KeyZone& upper = layout.zones[1];
+    upper.transpose = -12;
+    upper.followTemplateColour = false;
+    upper.colour = "Blue";
+    upper.velocityCurve = "soft2";
+    upper.priority = "keyzone";
+    upper.disabled = true;
+    json doc = json::parse(writeKmt(layout, none));
+    const json& z = doc["keyboard_assignments"];
+    CHECK(z[0]["color"] == "Red" && z[0]["velocity_curve"].is_null() && z[0]["priority"] == "plugin");
+    CHECK(z[1]["color"] == "Blue" && z[1]["semitones_transpose"] == -12 && z[1]["velocity_curve"] == "soft2");
+    CHECK(z[1]["priority"] == "keyzone" && z[1]["disable"] == true && z[1]["midi_channel"] == 1);
+    // and read back
+    Layout back = parseKmt(writeKmt(layout, none));
+    CHECK(back.zones[1].velocityCurve == "soft2" && back.zones[1].priority == "keyzone" && back.zones[1].disabled);
+    CHECK(!back.zones[0].followTemplateColour && back.zones[0].colour == "Red");
+    CHECK(json::parse(writeKmt(back, none)) == doc);
+
+    // A template's zone without a priority or velocity curve is written without them
+    json sample = json::parse(readBytes(kSample));
+    sample["keyboard_assignments"][0].erase("priority");
+    sample["keyboard_assignments"][0].erase("velocity_curve");
+    Layout opened = parseKmt(sample.dump(4));
+    CHECK(opened.zones[0].priority.empty());
+    CHECK(json::parse(writeKmt(opened, none))["keyboard_assignments"] == sample["keyboard_assignments"]);
+    CHECK(kVelocityCurves.size() == 8 && std::string(kVelocityCurves[0].kmtName).empty());
+}
+
 static void testTemplates() {
     // The finished templates in templates/ were written by K-MIDI, and read and write back unchanged
     const std::string dir = KMIDI_TEMPLATES;
@@ -711,7 +762,8 @@ int main(int argc, char** argv) {
                              Test{"program change", testProgramChange}, Test{"stepping", testStepping},
                              Test{"channels and zones", testChannelsAndZones}, Test{"templates", testTemplates},
                              Test{"keeping templates", testKeepingTemplates},
-                             Test{"wheels, touch strip and pedals", testControllers}}) {
+                             Test{"wheels, touch strip and pedals", testControllers},
+                             Test{"keyboard zones", testZones}}) {
         try {
             test.run();
         } catch (const std::exception& e) {

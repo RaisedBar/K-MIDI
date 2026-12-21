@@ -265,24 +265,52 @@ const char* const kCopyChannel =
     "The MIDI channel, 1 to 16, the copied controls send on. It starts at the channel after the template's.";
 
 const char* const kKeyboardDialog =
-    "Sets which MIDI channel the keys play on: one channel for the whole keyboard, or a split, where the keys below "
-    "a split point play on one channel and the rest on another. A Kontrol S MK3 template can't play two channels "
-    "from the same key, so to layer two sounds use the instrument's own layer or dual mode.";
+    "Sets the keyboard's zones. Each zone is a range of keys next to each other, with its own MIDI channel, "
+    "transposition, colour and velocity curve, so a split can send the lower keys to one part of an instrument and "
+    "the upper keys to another. Choose a zone in the Zone list, and its settings are shown below it; each item of "
+    "the list sums up that zone. Split this zone divides the chosen zone in two, and Join with the next zone joins "
+    "it with the one above. Changes are kept as you move between zones, and OK saves them all.\n"
+    "A Kontrol S MK3 template can't play two channels from the same key, so to layer two sounds use the "
+    "instrument's own layer or dual mode.";
 
-const char* const kKeyboardMode =
-    "One zone for the whole keyboard, or a split into a lower and an upper zone, each on its own channel.";
+const char* const kKeyboardZone =
+    "The zone whose settings are shown, counting up from the lowest keys. Each item says which keys the zone has "
+    "and its channel, and whether it is transposed or turned off.";
 
-const char* const kKeyboardWholeChannel =
-    "The channel the whole keyboard plays on: the template's channel, or another one. Only available when the "
-    "keyboard is one zone.";
+const char* const kKeyboardHighestKey =
+    "The top key of the zone; the next zone starts at the key above it. Notes are named as Komplete Kontrol names "
+    "them, with middle C, note 60, as C3. The last zone always ends at the top key, G8, so this isn't available "
+    "for it. The next zone must keep at least one key.";
 
-const char* const kKeyboardSplitKey =
-    "The first key of the upper zone. The keys below it are the lower zone. Notes are named as Komplete Kontrol "
-    "names them, with middle C, note 60, as C3. Only available when the keyboard is split.";
+const char* const kKeyboardChannel =
+    "The channel the zone's keys play on: the template's channel, which follows the MIDI channel field, or another "
+    "one, such as the channel of an instrument's second part.";
 
-const char* const kKeyboardLowerChannel = "The channel the lower zone plays on. Only available when the keyboard is split.";
+const char* const kKeyboardTranspose =
+    "How many semitones the zone's notes are moved up (a positive number) or down (a negative one), from -60 to 60. "
+    "12 is an octave.";
 
-const char* const kKeyboardUpperChannel = "The channel the upper zone plays on. Only available when the keyboard is split.";
+const char* const kKeyboardColour =
+    "The colour of the zone's keys. The template's colour follows the Colour field of the main window, as the keys "
+    "of a new template do.";
+
+const char* const kKeyboardCurve =
+    "How the zone's notes respond to how hard you play: the keyboard's own setting, or one of Komplete Kontrol's "
+    "curves, from Soft 1 to Hard 3.";
+
+const char* const kKeyboardPriority =
+    "A setting Komplete Kontrol stores for each zone, Plugin or Keyzone; Plugin is what a new template has. What it "
+    "changes hasn't been worked out yet, so leave it unless you know.";
+
+const char* const kKeyboardOff =
+    "Stops the zone's keys sending notes, for example to keep part of the keyboard free for something else.";
+
+const char* const kKeyboardSplit =
+    "Divides the chosen zone in two, at middle C if that is inside it, or else in the middle. The new upper zone "
+    "has the same settings, on the next channel; change its highest key and channel as you need.";
+
+const char* const kKeyboardJoin =
+    "Joins the chosen zone with the zone above it, which it takes the keys of. Not available for the last zone.";
 
 // ---- Keyboard shortcuts (Shift+F1) --------------------------------------------------------------
 
