@@ -737,7 +737,8 @@ static void testTemplates() {
     CHECK(voyager.pages.size() == 4 && voyager.at({1, ControlKind::Button, 6}).param == (ParamRef{ParamKind::Program, 0}));
 
     for (const char* name : {"Groove Synthesis 3rd Wave.kmt", "Groove Synthesis 3rd Wave Multitimbral.kmt",
-                             "ASM Hydrasynth Deluxe.kmt", "ASM Hydrasynth Deluxe Multi.kmt", "Moog Taurus 3.kmt"}) {
+                             "ASM Hydrasynth Deluxe.kmt", "ASM Hydrasynth Deluxe Multi.kmt", "Moog Taurus 3.kmt",
+                             "DSI Prophet 08.kmt", "DSI Prophet 08 Multi.kmt", "Boss DR-880.kmt"}) {
         std::string text = readBytes(dir + "/" + name);
         CHECK(writeKmt(parseKmt(text), none) == text);
     }

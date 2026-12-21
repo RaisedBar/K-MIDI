@@ -661,7 +661,8 @@ settings until you change them.
 ## Finished templates
 
 `templates/` holds templates made with K-MIDI, ready to import into Komplete Kontrol: two for the UDO Super Gemini,
-one for the Moog Voyager, two for the Groove Synthesis 3rd Wave, two for the ASM Hydrasynth Deluxe, and one for the Moog Taurus 3.
+one for the Moog Voyager, two for the Groove Synthesis 3rd Wave, two for the ASM Hydrasynth Deluxe, one for the Moog Taurus 3, two for the DSI Prophet '08, and one for the Boss
+DR-880.
 
 ### UDO Super Gemini
 
@@ -826,6 +827,39 @@ chart in the Taurus 3 manual, written up as **Moog Taurus 3.toml** in the same f
 switch setting as the top of its band (octave: 42 Lo, 85 Med, 127 Hi); the buttons send the lowest value of each
 band. Knobs send the first of their two controllers (the MSB), which the manual says to use alone for 7-bit
 control. **Not yet tried on a Taurus 3.**
+
+### DSI Prophet '08
+
+**DSI Prophet 08.kmt** has five pages on channel 1, with every control the Prophet '08 has a CC for: oscillators
+(with Program - and Program + buttons), mixer and filter, filter envelope with VCA level, pan spread and BPM, amp
+envelope with clock divide, and envelope 3. The fine tunings and the filter and envelope 3 amounts show values
+either side of the middle. The Prophet's LFOs, modulation and switches have only NRPNs, which templates can't
+send, and its CCs control layer A only. Set the Global "MIDI Parameter Receive" to All or CC.
+
+**DSI Prophet 08 Multi.kmt** is for the Global "MultiMode" setting, which makes the Prophet '08 bi-timbral: voices 1
+to 4 follow the base channel and voices 5 to 8 the next one up, each playing layer A of its own program. It has the
+same five pages for each part: part 1 on channel 1 (labels starting "P1", red) and part 2 on channel 2 ("P2",
+blue), each with its own Program - and Program + buttons, since each part needs its own program change. The keys
+are split at middle C: the lower keys (red) play part 1 and the upper keys (blue) part 2.
+
+The controllers are from the Asp instrument definition `Sequential/DSI_Prophet08.toml`. **Not yet tried on a
+Prophet '08.**
+
+### Boss DR-880
+
+**Boss DR-880.kmt** uses the DR-880's factory channels: 10 for the drum part and 2 for the bass part.
+
+- Page 1 (red): knobs Drum Volume (channel 10), Bass Volume (channel 2) and Kit (kits 1 to 100); buttons Kit - and
+  Kit +, and User Kits, which chooses the user kits instead of the preset kits from the next kit change. The
+  volume knobs need "Rx MIDI Vol" (EDIT: MIDI: SETTING) turned on.
+- Pages 2 to 10: a button for each of the 60 pads, eight to a page, labelled by pad bank and pad ("D1 Pad 1" is
+  pad 1 of pad bank DRUM 1); red for DRUM 1, blue for DRUM 2 and green for DRUM 3. Each plays its pad's note
+  while held, whatever pad bank the DR-880 has selected.
+- The keys below middle C (blue) play the bass part on channel 2. The keys from middle C (red) play the drums on
+  channel 10, two octaves down, so the pads' notes (36 to 97) fall on the keys.
+
+The DR-880 responds to no other controllers, so the knobs left empty send CCs it ignores. The pad notes are from
+the Asp instrument definition `BOSS/Boss DR880.toml`. **Not yet tried on a DR-880.**
 
 ## Instrument file formats
 
