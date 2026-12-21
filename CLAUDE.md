@@ -105,8 +105,7 @@ records the old path.
   items sum up each controller, with its fields below, rather than tabs. Page names (Page::name) and short rows (Page::knobsRead, buttonsRead) are kept. Knob display modes K-MIDI doesn't know are kept in
   Slot::otherDisplay, and custom_label is kept as read.
 - Knob display modes: the six used in posted templates (Layout.cpp, kKnobDisplays, in the order of KnobDisplay),
-  with the names kmtHelper uses where the meaning isn't plain. What `bipolar_percent_50` shows isn't known; check
-  on the keyboard.
+  with labels from Native Instruments' descriptions (see "Native Instruments' template guide" below).
 - A button for a parameter with more than two named values steps through them; the step is the smallest that
   lands in each value's band (Layout.cpp, stepThroughBands).
 - The colour names offered (Layout.cpp, kColours) are "" (the keyboard's default), the 17 used in templates
@@ -130,6 +129,25 @@ records the old path.
 - Mac libraries are linked statically through the vcpkg triplets in `triplets/`, for macOS 11 and later.
 - The installer adds K-MIDI to "Open with" for its file types but doesn't make it the default program.
 
+## Native Instruments' template guide
+
+A Native Instruments staff guide to templates is the first post of
+https://community.native-instruments.com/discussion/34299 (read 2026-12-21 through the forum's API,
+`/api/v2/discussions/34299`, as the page itself loads its text with scripts). The help and README follow it:
+
+- Knob display: integer 0 to 127, percent 0 to 100, bipolar integer -64 to 63, bipolar percent -100 to 100,
+  bipolar 50 -50 to 50 percent, General MIDI volume from -inf through -12 dB to 0 dB.
+- Relative sends 1 up and 127 down; relative offset 65 up and 63 down; both with a step.
+- Note buttons: toggle, gate and trigger as for CCs, with one value, the velocity; the off state is a note off.
+- Zones: transposition -127 to 127; velocity Global (null) or Soft 1-3, Linear, Hard 1-3; range C-2 to G8.
+- Zone priority (staff post 245406 in https://community.native-instruments.com/discussion/46489, and a
+  support article on advanced MIDI routing): only matters in plugin (NKS) mode, not MIDI mode. Keyzone keeps the
+  zone's channel there; Plugin lets the instrument take the keys. Komplete Kontrol on its own listens to all
+  channels, so a split between hardware and an instrument needs a DAW that filters channels. One user reported
+  it seemed to do nothing.
+- MIDI output: USB or DIN, with a USB host connection taking priority; dual (both) came later.
+- Up to 16 pages. No limit on label length is given; it says the font fades out long names.
+
 ## Still to do
 
 - Test the UDO Super Gemini templates on the hardware. The user says the Super Gemini's lower part uses channel 1
@@ -152,8 +170,7 @@ records the old path.
 - Every feature found in the forum survey (2026-12-21, 91 templates) can now be made and edited: knob display modes,
   relative knobs, note buttons, the keyboard's default colour and Black, keyboard zones with their settings, the
   wheels, touch strip and pedals, the picture, hiding the name, and the MIDI output. Still unknown, to check on
-  the keyboard: what zone priority does, what a note button's toggle behaviour does, how relative and
-  relative_offset differ, and what bipolar_percent_50 shows. Some Chase Bliss templates use CC 128 on channel 17
+  the keyboard: how usb_priority and din_priority behave when both connections are in use. Some Chase Bliss templates use CC 128 on channel 17
   on purpose, apparently for controls that send nothing; K-MIDI keeps them.
 - The Mac version builds and passes its tests in GitHub Actions but hasn't been tried on a Mac or with VoiceOver.
   Check that VoiceOver reads list rows, field names and announcements, and that Option+Left and Option+Right move

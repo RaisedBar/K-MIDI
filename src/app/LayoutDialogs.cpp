@@ -121,7 +121,7 @@ KeyboardDialog::KeyboardDialog(wxWindow* parent, const kmidi::Layout& layout)
     channel_ = addRow(this, grid, "MIDI c&hannel:", channelChoice(this, layout_.midiChannel, kTemplateChannel));
     transpose_ = addRow(this, grid, "&Transpose (semitones):",
                         new wxSpinCtrl(this, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize,
-                                       wxSP_ARROW_KEYS, -60, 60, 0));
+                                       wxSP_ARROW_KEYS, -127, 127, 0));
     colour_ = addRow(this, grid, "C&olour:", new wxChoice(this, wxID_ANY));
     curve_ = addRow(this, grid, "&Velocity curve:", new wxChoice(this, wxID_ANY));
     priority_ = addRow(this, grid, "&Priority:", new wxChoice(this, wxID_ANY));
@@ -306,7 +306,7 @@ TemplateOptionsDialog::TemplateOptionsDialog(wxWindow* parent, const TemplateOpt
     grid->Add(hideName_);
     midiOutput_ = addRow(this, grid, "Send &MIDI from:", new wxChoice(this, wxID_ANY));
     outputNames_ = {"", "usb_priority", "din_priority", "dual"};
-    for (const char* label : {"The keyboard's setting", "USB only", "The MIDI socket only", "Both USB and the MIDI socket"})
+    for (const char* label : {"The keyboard's setting", "USB", "The MIDI socket", "Both USB and the MIDI socket"})
         midiOutput_->Append(label);
     auto known = std::find(outputNames_.begin(), outputNames_.end(), options_.midiOutput);
     if (known == outputNames_.end()) {

@@ -24,7 +24,7 @@ const std::vector<KnobDisplayInfo> kKnobDisplays = {
     {KnobDisplay::Percent, "unipolar_percent", "Percent"},
     {KnobDisplay::BipolarInteger, "bipolar_int", "Whole number either side of the middle"},
     {KnobDisplay::BipolarPercent, "bipolar_percent", "Percent either side of the middle"},
-    {KnobDisplay::BipolarPercent50, "bipolar_percent_50", "Bipolar 50"},
+    {KnobDisplay::BipolarPercent50, "bipolar_percent_50", "Percent either side of the middle, to 50"},
     {KnobDisplay::VolumeDb, "gm_volume_db", "Volume in decibels"},
 };
 

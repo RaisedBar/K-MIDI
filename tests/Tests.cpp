@@ -673,6 +673,12 @@ static void testTemplateOptions() {
     o.midiOutput.clear();
     setOptions(sample, o);
     CHECK(json::parse(writeKmt(sample, none))["midi_output_preference"].is_null());
+    // More pages than the keyboard takes are written, with a warning
+    Layout many;
+    while (static_cast<int>(many.pages.size()) <= kMaxPages) many.addPage();
+    std::vector<std::string> pageWarnings;
+    writeKmt(many, none, &pageWarnings);
+    CHECK(pageWarnings.size() == 1 && pageWarnings[0].find("17 pages") != std::string::npos);
     // A new template gains a picture, and has no MIDI output setting until one is chosen
     Layout fresh;
     TemplateOptions f = readOptions(fresh);

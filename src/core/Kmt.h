@@ -16,6 +16,7 @@ namespace kmidi {
 // (an RPN or NRPN) are left empty and described in warnings. Controls kept from an opened template are written as
 // they were, and so are empty slots read from it (null, or "CC n") unless a placed parameter now sends their CC. The
 // wheels, pedals and touch strip that sent on the template's channel when it was read follow the template's channel.
+constexpr int kMaxPages = 16;  // the most pages the keyboard takes, according to Native Instruments
 std::string writeKmt(const Layout& layout, const Instrument& instrument, std::vector<std::string>* warnings = nullptr);
 // Writes the file. Throws std::runtime_error if it can't be written.
 void saveKmt(const std::string& utf8Path, const Layout& layout, const Instrument& instrument,

@@ -259,7 +259,8 @@ The window's title is the template's name, with "(changed)" after it when there 
    page 1, knob 3." RPNs and NRPNs aren't placed, and a message lists them. Program change is placed differently:
    see [Program change](#program-change).
 4. **Add or remove pages** from the Layout menu: Add page (Ctrl+Shift+N) adds an empty page at the end, and Remove
-   empty pages at the end does what it says, always keeping at least one page. **Automatic layout** (Ctrl+L) lays
+   empty pages at the end does what it says, always keeping at least one page. Native Instruments says the
+   keyboard takes up to 16 pages, so saving a template with more warns you. **Automatic layout** (Ctrl+L) lays
    out the whole template again, after asking; it keeps the template's name, channel, colour and keyboard zones.
    **Copy pages for another channel** and **Keyboard zones** are for instruments with two parts: see
    [Instruments with two parts](#instruments-with-two-parts). **Wheels, touch strip and pedals** sets what those
@@ -440,8 +441,8 @@ a button labelled "Note C3" that plays middle C at velocity 100; edit it to choo
 can be on as many buttons as you like, but only on buttons: Ctrl+K says so, and a note button can't be switched to
 a knob.
 
-Only three posted templates' buttons play notes, so how they behave hasn't been worked out: those buttons also
-toggle between 0 and 127, as a new note button does, and what that does with a note isn't known.
+A note button's **When pressed** works as for other buttons: a toggle plays the note on one press and ends it on
+the next, a held button plays it while it is held, and send once only starts it.
 
 ## Editing a control
 
@@ -458,18 +459,17 @@ For a **knob**:
   - *Send values from the lowest to the highest*: the usual way, where the knob's travel covers the range.
   - *Send changes (relative)* and *Send changes (relative offset)*: for instruments with endless knobs, which
     expect each movement as a change up or down, so the sound doesn't jump when you first turn the knob.
-    Komplete Kontrol has these two ways of sending changes, named as it names them in its files. An instrument's
-    manual should say which it expects; if not, try each.
+    Relative sends 1 for each step up and 127 for each step down; relative offset sends 65 up and 63 down. Use
+    them only if the instrument's manual says it understands one of them.
 - **Lowest value** and **Highest value** (0 to 127): the values it sends at each end of its travel, when it sends
   values.
 - **Show value as**: how the keyboard shows the knob's value:
-  - *Whole number*: the value sent, such as 64.
-  - *Percent*: how far the knob is through its range.
-  - *Whole number either side of the middle* and *Percent either side of the middle*: counting from the middle of
-    the range, for settings such as pan or detune.
-  - *Bipolar 50*: a setting used in a few posted templates, named as the kmtHelper template editor names it.
-    What it shows hasn't been worked out yet.
-  - *Volume in decibels*: the value as a General MIDI volume.
+  - *Whole number*: the value sent, 0 to 127.
+  - *Percent*: 0 to 100 percent.
+  - *Whole number either side of the middle* (-64 to 63) and *Percent either side of the middle* (-100 to 100):
+    counting from the middle of the range, for settings such as pan or detune.
+  - *Percent either side of the middle, to 50*: -50 to 50 percent.
+  - *Volume in decibels*: the value as a General MIDI volume, from silent through -12 dB to 0 dB.
 
   A knob from an opened template that is shown in a way K-MIDI doesn't know also has *As in the template*, which
   keeps it.
@@ -600,11 +600,14 @@ keyboard has 2 zones: C-2 to B2 on channel 1, C3 to G8 on channel 2."
   next zone starts at the key above. The last zone always ends at the top key, and the next zone must keep at
   least one key: OK says so otherwise.
 - **MIDI channel**: the template's channel, or another one.
-- **Transpose (semitones)**: -60 to 60; 12 is an octave.
+- **Transpose (semitones)**: -127 to 127; 12 is an octave.
 - **Colour**: *The template's colour* (as in a new template), *The keyboard's default*, or one of the colours.
 - **Velocity curve**: *The keyboard's setting*, or Soft 1 to 3, Linear, or Hard 1 to 3.
-- **Priority**: *Plugin* or *Keyzone*, a setting Komplete Kontrol stores whose effect hasn't been worked out. New
-  zones have Plugin.
+- **Priority**: matters only when the keyboard is controlling a Komplete Kontrol or Kontakt instrument, not in
+  MIDI mode. *Plugin* (as in new zones) lets the instrument take the zone's keys; *Keyzone* keeps the zone's own
+  channel, for example to play a hardware synth from one zone and the instrument from another. Native Instruments
+  says the instrument must also listen only to its own channel; Komplete Kontrol on its own listens to all of
+  them, so it needs a DAW that filters channels.
 - **Turn this zone off**: its keys send nothing.
 - **Split this zone** (Alt+S) divides the zone in two, at middle C if that is inside it, otherwise in the middle.
   The new upper zone has the same settings, on the next channel.
@@ -646,7 +649,7 @@ Layout > Picture and MIDI output sets:
   expects 1280 by 212 pixels; a picture of another size can be used after a question, but is stretched to fit.
   **Remove picture** (Alt+R) removes it.
 - **Hide the template name over the picture** (Alt+H), for a picture that shows the name itself.
-- **Send MIDI from** (Alt+M): *The keyboard's setting*, *USB only*, *The MIDI socket only*, or *Both USB and the
+- **Send MIDI from** (Alt+M): *The keyboard's setting*, *USB*, *The MIDI socket*, or *Both USB and the
   MIDI socket*.
 
 OK saves the changes, and Undo takes them back. A template opened from a `.kmt` file keeps its picture and these

@@ -150,11 +150,10 @@ const char* const kSlotMaximumButton =
     "When stepping, the highest value. It can't be below the lowest value.";
 
 const char* const kSlotDisplay =
-    "How the keyboard shows the knob's value. Whole number shows the value sent, such as 64. Percent shows how far "
-    "the knob is through its range. The two either-side-of-the-middle choices show the value counting from the "
-    "middle of the range, for settings such as pan or detune. Volume in decibels shows the value as a volume, as "
-    "General MIDI volume values are heard. Bipolar 50 is a setting templates posted in the Native Instruments "
-    "forum use, named as one of the template editors posted there names it; what it shows isn't known yet. A knob "
+    "How the keyboard shows the knob's value. Whole number shows the value sent, 0 to 127. Percent shows 0 to 100 "
+    "percent. The either-side-of-the-middle choices count from the middle of the range, for settings such as pan "
+    "or detune: whole numbers from -64 to 63, percent from -100 to 100, or percent from -50 to 50. Volume in "
+    "decibels shows the value as a General MIDI volume, from silent through -12 dB to 0 dB. A knob "
     "from an opened template shown in a way K-MIDI doesn't know also has As in the template, which keeps it.";
 
 const char* const kOptionsDialog =
@@ -177,8 +176,9 @@ const char* const kOptionsHideName =
     "matters when the template has a picture.";
 
 const char* const kOptionsMidiOutput =
-    "Which of the keyboard's MIDI connections the template sends from: the keyboard's own setting, USB only (to a "
-    "computer), the MIDI socket only (to a hardware instrument), or both.";
+    "Which of the keyboard's MIDI connections the template sends from: the keyboard's own setting, USB (to a "
+    "computer), the MIDI socket (to a hardware instrument), or both. Komplete Kontrol's files call the first two "
+    "USB priority and DIN priority; how each behaves when the other connection is in use hasn't been checked.";
 
 const char* const kControllersDialog =
     "Sets what the keyboard's wheels, touch strip and pedals send while the template is in use. Choose a controller "
@@ -229,9 +229,9 @@ const char* const kSlotKnobMode =
     "What turning the knob sends. Send values from the lowest to the highest is the usual way: the knob's travel "
     "covers the range between the lowest and highest values. The two Send changes choices are for instruments "
     "with endless knobs, which expect each movement as a change up or down rather than a value, so the sound "
-    "doesn't jump when you first turn the knob. Komplete Kontrol has two such modes, relative and relative offset, "
-    "named as it names them in its files; an instrument's manual should say which way of sending changes it "
-    "expects, and if not, try each. The lowest and highest values aren't used then.";
+    "doesn't jump when you first turn the knob. Relative sends 1 for each step up and 127 for each step down; "
+    "relative offset sends 65 up and 63 down. Use them only if the instrument's manual says it understands one of "
+    "them. The lowest and highest values aren't used then.";
 
 const char* const kSlotKnobStep =
     "How much each movement of the knob changes the value, 1 to 127, when the knob sends changes. Templates posted "
@@ -242,9 +242,8 @@ const char* const kSlotNote =
     "instruments that do something when a note is played, such as a drum or a key switch.";
 
 const char* const kSlotVelocity =
-    "How hard the note is played, 1 to 127. The button's other settings (When pressed, and the lowest and highest "
-    "values) are written to the template too, but what they do with a note isn't known: the note buttons posted in "
-    "the Native Instruments forum toggle between 0 and 127, as a new note button does.";
+    "How hard the note is played, 1 to 127. When pressed works as for other buttons: a toggle plays the note on one "
+    "press and ends it on the next, a held button plays it while held, and send once only starts it.";
 
 const char* const kSlotStep =
     "How far each press moves through the values: 1 to 127 to go up, or -1 to -127 to go down (a program change "
@@ -310,7 +309,7 @@ const char* const kKeyboardChannel =
     "one, such as the channel of an instrument's second part.";
 
 const char* const kKeyboardTranspose =
-    "How many semitones the zone's notes are moved up (a positive number) or down (a negative one), from -60 to 60. "
+    "How many semitones the zone's notes are moved up (a positive number) or down (a negative one), from -127 to 127. "
     "12 is an octave.";
 
 const char* const kKeyboardColour =
@@ -322,8 +321,10 @@ const char* const kKeyboardCurve =
     "curves, from Soft 1 to Hard 3.";
 
 const char* const kKeyboardPriority =
-    "A setting Komplete Kontrol stores for each zone, Plugin or Keyzone; Plugin is what a new template has. What it "
-    "changes hasn't been worked out yet, so leave it unless you know.";
+    "Matters only when the keyboard is controlling a Komplete Kontrol or Kontakt instrument rather than in MIDI "
+    "mode. Plugin, as in a new template, lets the instrument take the zone's keys. Keyzone keeps the zone's own "
+    "channel, for example to play a hardware synth from one zone and the instrument from another. Native "
+    "Instruments says the instrument must also be set to listen only to its own channel.";
 
 const char* const kKeyboardOff =
     "Stops the zone's keys sending notes, for example to keep part of the keyboard free for something else.";

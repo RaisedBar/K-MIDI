@@ -293,6 +293,10 @@ std::string writeKmt(const Layout& layout, const Instrument& instrument, std::ve
             setChannels(doc[key], layout.kmtBaseChannel, channel);
     doc["template_name"] = layout.name;
     doc["color"] = layout.colour;
+    if (warnings && static_cast<int>(layout.pages.size()) > kMaxPages)
+        warnings->push_back("The template has " + std::to_string(layout.pages.size()) + " pages, and Native "
+                            "Instruments says the keyboard takes up to " + std::to_string(kMaxPages) + ". Remove or "
+                            "combine pages so there are " + std::to_string(kMaxPages) + " or fewer.");
 
     json zones = json::array();
     std::vector<KeyZone> keyZones = layout.zones.empty() ? std::vector<KeyZone>{KeyZone{}} : layout.zones;
