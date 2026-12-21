@@ -39,6 +39,7 @@ private:
     void onRemoveEmptyPages();
     void onCopyPages();
     void onKeyboard();
+    void onChannels();
     void onControllers();
     void onTemplateOptions();
     void onClose(wxCloseEvent& event);

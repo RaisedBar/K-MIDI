@@ -2,6 +2,9 @@
 // strip and pedals.
 #pragma once
 
+#include <map>
+#include <vector>
+
 #include <wx/dialog.h>
 
 #include "Kmt.h"
@@ -28,6 +31,20 @@ private:
     wxSpinCtrl* first_ = nullptr;
     wxSpinCtrl* last_ = nullptr;
     wxChoice* channel_ = nullptr;
+};
+
+// Moves each MIDI channel the template sends on to another: one choice for each channel in use, labelled with what
+// sends on it, so an instrument's parts can be set to the channels it listens on in one step
+class ChannelsDialog : public wxDialog {
+public:
+    ChannelsDialog(wxWindow* parent, const kmidi::Layout& layout);
+    // Each channel in use (0-15) and the channel it moves to; only the ones that change
+    std::map<int, int> changes() const;
+
+private:
+    bool TransferDataFromWindow() override;
+    std::vector<int> from_;
+    std::vector<wxChoice*> to_;
 };
 
 // Sets the keyboard's zones: each zone's keys, channel, transposition, colour, velocity curve and priority, and

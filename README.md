@@ -262,7 +262,9 @@ The window's title is the template's name, with "(changed)" after it when there 
    empty pages at the end does what it says, always keeping at least one page. Native Instruments says the
    keyboard takes up to 16 pages, so saving a template with more warns you. **Automatic layout** (Ctrl+L) lays
    out the whole template again, after asking; it keeps the template's name, channel, colour and keyboard zones.
-   **Copy pages for another channel** and **Keyboard zones** are for instruments with two parts: see
+   **MIDI channels** (Ctrl+Shift+H) moves the template's parts to other channels: see
+   [MIDI channels](#midi-channels). **Copy pages for another channel** and **Keyboard zones** are for
+   instruments with two parts: see
    [Instruments with two parts](#instruments-with-two-parts). **Wheels, touch strip and pedals** sets what those
    send: see [Wheels, touch strip and pedals](#wheels-touch-strip-and-pedals). **Picture and MIDI output** sets
    the template's picture and the MIDI connection it sends from: see
@@ -321,6 +323,7 @@ shortcuts) lists the most-used shortcuts. See [Help](#help).
 | Automatic layout | Ctrl+L |
 | Add page | Ctrl+Shift+N |
 | Remove empty pages at the end | |
+| MIDI channels... | Ctrl+Shift+H |
 | Copy pages for another channel... | |
 | Keyboard zones... | |
 | Wheels, touch strip and pedals... | |
@@ -590,6 +593,23 @@ own layer or dual mode, playing it on one channel.
 
 The wheels, pedals and touch strip can each have a channel of their own (see
 [Wheels, touch strip and pedals](#wheels-touch-strip-and-pedals)), but not one for each zone.
+
+## MIDI channels
+
+Layout > MIDI channels (Ctrl+Shift+H) changes the channels a template sends on, all at once. Use it when an
+instrument listens on other channels than the template's: for example, the UDO Super Gemini templates use
+channels 1 and 2, and if your Super Gemini is set to 5 and 6, move channel 1 to 5 and channel 2 to 6.
+
+The dialog has a list for each channel the template uses, labelled with what sends on it, e.g. "Channel 2, 40
+controls on pages 6 to 10 and keys C3 to G8, moves to:". The template's own channel says so, and mentions the
+wheels, pedals or touch strip if they send on it. Choose the channel each one moves to and press OK. Everything on
+a channel moves together: its controls (including ones K-MIDI keeps but can't edit), its keyboard zones, the
+template's channel, and the wheels, pedals and touch strip. Channels can be swapped in one go. If two channels
+would end up on the same one, you are asked first, as their parts would then play and be edited together.
+Afterwards you hear what moved, and Undo takes it all back.
+
+Changing the template's channel at the top of the window is different: only what follows the template's channel
+moves, and controls and zones with a channel of their own stay where they are.
 
 ## Keyboard zones
 
@@ -1020,8 +1040,8 @@ src/app/             the wxWidgets program
   App.cpp            start-up and command line
   MainFrame.*        the main window, menus and commands
   SlotDialog.*       the Edit control dialog
-  LayoutDialogs.*    the Copy pages for another channel, Keyboard zones, Wheels, touch strip and pedals, and
-                     Picture and MIDI output dialogs
+  LayoutDialogs.*    the MIDI channels, Copy pages for another channel, Keyboard zones, Wheels, touch strip and
+                     pedals, and Picture and MIDI output dialogs
   TableView.*        the lists: a Windows list view, or a native table (wxDataViewCtrl) on macOS
   ContextHelp.*      F1 help: shows each control's help in a web view (wxWebView), or a text box without one
   HelpTexts.cpp      the help texts and the keyboard shortcut list

@@ -4,6 +4,7 @@
 #include <fstream>
 #include <functional>
 #include <iterator>
+#include <map>
 #include <set>
 #include <string>
 #include <vector>
@@ -851,6 +852,60 @@ static int checkTemplates(const std::string& dir, bool all) {
     return failed || changed ? 1 : 0;
 }
 
+static void collectChannelValues(const json& node, std::set<int>& out) {
+    if (node.is_object()) {
+        for (const auto& [key, value] : node.items()) {
+            if (key == "midi_channel" && value.is_number_integer()) out.insert(value.get<int>());
+            else collectChannelValues(value, out);
+        }
+    } else if (node.is_array()) {
+        for (const json& value : node) collectChannelValues(value, out);
+    }
+}
+
+static void testRemapChannels() {
+    const std::string dir = KMIDI_TEMPLATES;
+    Instrument none;
+    // Moving every channel up one and back again leaves each finished template as it was
+    for (const auto& entry : std::filesystem::directory_iterator(dir)) {
+        if (entry.path().extension() != ".kmt") continue;
+        std::string original = readBytes(entry.path().string());
+        Layout layout = parseKmt(original);
+        std::map<int, int> up, down;
+        for (int c = 0; c < 16; ++c) up[c] = (c + 1) % 16, down[(c + 1) % 16] = c;
+        remapChannels(layout, up);
+        remapChannels(layout, down);
+        CHECK(writeKmt(layout, none) == original);
+    }
+
+    // The Super Gemini split, from channels 1 and 2 to 5 and 6
+    Layout split = loadKmt(dir + "/UDO Super Gemini Split.kmt");
+    std::vector<ChannelUse> uses = channelUses(split);
+    CHECK(uses.size() == 2 && uses[0].channel == 0 && uses[0].templateChannel && uses[0].controllers &&
+          uses[0].keys.size() == 1 && uses[1].channel == 1 && !uses[1].templateChannel && uses[1].keys.size() == 1);
+    CHECK(describeChannelUse(uses[1]).find("keys C3 to G8") != std::string::npos);
+    remapChannels(split, {{0, 4}, {1, 5}});
+    CHECK(split.midiChannel == 4 && split.zones[1].channel == 5);
+    std::set<int> channels;
+    collectChannelValues(json::parse(writeKmt(split, none)), channels);
+    CHECK((channels == std::set<int>{4, 5}));
+
+    // Swapping two channels, and wording
+    Layout two;
+    two.pages[0].knobs[0] = Slot{ParamRef{ParamKind::CC, 74}, "Cutoff"};
+    two.pages[0].knobs[1] = Slot{ParamRef{ParamKind::CC, 74}, "Cutoff 2"};
+    two.pages[0].knobs[1].channel = 1;
+    two.pages.push_back(two.pages[0]);
+    two.pages.push_back(two.pages[0]);
+    remapChannels(two, {{0, 1}, {1, 0}});
+    CHECK(two.midiChannel == 1 && two.pages[0].knobs[1].channel == 0);
+    uses = channelUses(two);
+    CHECK(uses.size() == 2 && uses[0].channel == 0 && uses[0].controls == 3);
+    CHECK(describeChannelUse(uses[0]) == "3 controls on pages 1 to 3");
+    CHECK(describeChannelUse(uses[1]) ==
+          "the template's channel: 3 controls on pages 1 to 3, keys C-2 to G8 and the wheels, pedals or touch strip");
+}
+
 int main(int argc, char** argv) {
     if (argc == 3 && std::string(argv[1]) == "--library") return checkLibrary(argv[2]);
     if ((argc == 3 || (argc == 4 && std::string(argv[3]) == "--all")) && std::string(argv[1]) == "--templates")
@@ -867,7 +922,8 @@ int main(int argc, char** argv) {
                              Test{"spare CCs", testSpareCcs},
                              Test{"wheels, touch strip and pedals", testControllers},
                              Test{"keyboard zones", testZones},
-                             Test{"picture and MIDI output", testTemplateOptions}}) {
+                             Test{"picture and MIDI output", testTemplateOptions},
+                             Test{"changing channels", testRemapChannels}}) {
         try {
             test.run();
         } catch (const std::exception& e) {

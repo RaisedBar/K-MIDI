@@ -130,6 +130,11 @@ records the old path.
 - Empty controls get CCs the instrument doesn't use (Kmt.cpp, SpareCcs): MIDI's undefined CCs first, then any
   other free CC except fixed ones (0, 1, 6, 32, 38, 64-69, 96-101), else they are written as null. Before
   2026-12-21 they fell back to the undefined CCs even if the instrument used them.
+- Layout > MIDI channels (ChannelsDialog in LayoutDialogs.*, added 2026-12-21 because changing an instrument's
+  channels control by control was fiddly) lists each channel in use (Kmt.h: channelUses, describeChannelUse) and
+  moves them all at once (remapChannels): slots with their own channel, kept JSON, zones, the template's channel,
+  and the wheels, pedals and touch strip in kmtBase. Moving two channels onto one asks first. A test swaps every
+  finished template's channels and back and checks the bytes are unchanged.
 - The picture, hide-name and MIDI output settings are edited through TemplateOptions (Kmt.h: readOptions,
   setOptions) on Layout::kmtBase, like the controllers; settings a template leaves out stay out until changed.
 - Lists: a Windows list view on Windows. On macOS, wxDataViewCtrl, because wxWidgets draws its own list view there
@@ -189,7 +194,7 @@ https://community.native-instruments.com/discussion/34299 (read 2026-12-21 throu
   written by K-MIDI has been loaded into Komplete Kontrol yet. The thread
   https://community.native-instruments.com/discussion/37781 has the forum's advice on step-down buttons.
 - Bank select isn't sent with program changes (forum posts do it with CC 0 and 32 buttons before a program change).
-- The new dialogs (Copy pages for another channel, Keyboard zones, Wheels, touch strip and pedals, Picture and
+- The new dialogs (MIDI channels, Copy pages for another channel, Keyboard zones, Wheels, touch strip and pedals, Picture and
   MIDI output) and the Edit
   control dialog's new fields haven't been tried with a screen reader yet. In the controllers dialog, check that
   the Tip CC number and Tip MIDI channel names are read after their labels change for a switch pedal.

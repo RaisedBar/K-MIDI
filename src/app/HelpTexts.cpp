@@ -13,6 +13,7 @@ const char* const kMainWindow =
     ".reabank file. Its parameters are placed on the knobs and buttons for you.\n"
     "- Rearrange the controls in the template controls list, and place more parameters from the parameters list.\n"
     "- Set the template's name, MIDI channel and colour at the top of the window.\n"
+    "- To move the template's parts to other MIDI channels all at once, use Layout, MIDI channels.\n"
     "- For an instrument with two parts on different channels, use Layout, Copy pages for another channel, and "
     "Layout, Keyboard zones to split the keyboard between them.\n"
     "- Set what the wheels, touch strip and pedals send with Layout, Wheels, touch strip and pedals.\n"
@@ -286,6 +287,18 @@ const char* const kCopyLast = "The last page to copy. It can't be before the fir
 const char* const kCopyChannel =
     "The MIDI channel, 1 to 16, the copied controls send on. It starts at the channel after the template's.";
 
+const char* const kChannelsDialog =
+    "Sets which MIDI channel each part of the template sends on, for when an instrument listens on other channels "
+    "than the template's. There is a list for each channel the template uses, saying what sends on it: the "
+    "template's own channel, how many controls on which pages, which keys, and the wheels, pedals or touch strip. "
+    "Choose the channel to move each one to, and press OK: everything on that channel moves together. For example, "
+    "for a two-part synth set to channels 5 and 6, move channel 1 to 5 and channel 2 to 6. Channels can be swapped "
+    "in one go. If two channels are moved onto the same one, you are asked first, as their parts would then mix. "
+    "Undo takes the change back.";
+
+const char* const kChannelsChoice =
+    "The channel, 1 to 16, that everything now on this channel will send on. Its label says what sends on it now.";
+
 const char* const kKeyboardDialog =
     "Sets the keyboard's zones. Each zone is a range of keys next to each other, with its own MIDI channel, "
     "transposition, colour and velocity curve, so a split can send the lower keys to one part of an instrument and "
@@ -359,6 +372,7 @@ const char* const kShortcuts =
     "- Delete: clear it.\n"
     "Anywhere:\n"
     "- Ctrl+Z: undo. Ctrl+Y: redo.\n"
-    "- Ctrl+L: automatic layout. Ctrl+Shift+N: add a page.";
+    "- Ctrl+L: automatic layout. Ctrl+Shift+N: add a page.\n"
+    "- Ctrl+Shift+H: MIDI channels, to move the template's parts to other channels.";
 
 }  // namespace help

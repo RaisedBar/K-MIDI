@@ -45,6 +45,7 @@ enum {
     ID_Clear,
     ID_AddPage,
     ID_RemoveEmptyPages,
+    ID_Channels,
     ID_CopyPages,
     ID_Keyboard,
     ID_Controllers,
@@ -114,6 +115,8 @@ MainFrame::MainFrame() : wxFrame(nullptr, wxID_ANY, "K-MIDI", wxDefaultPosition,
     layoutMenu->Append(ID_AddPage, "Add &page\tCtrl+Shift+N");
     layoutMenu->Append(ID_RemoveEmptyPages, "&Remove empty pages at the end");
     layoutMenu->AppendSeparator();
+    layoutMenu->Append(ID_Channels, "MIDI c&hannels...\tCtrl+Shift+H",
+                       "Move each MIDI channel the template sends on to another, with its controls and keys");
     layoutMenu->Append(ID_CopyPages, "&Copy pages for another channel...",
                        "Add copies of pages that send on another MIDI channel, for an instrument with two parts");
     layoutMenu->Append(ID_Keyboard, "&Keyboard zones...",
@@ -240,6 +243,7 @@ MainFrame::MainFrame() : wxFrame(nullptr, wxID_ANY, "K-MIDI", wxDefaultPosition,
     Bind(wxEVT_MENU, [this](wxCommandEvent&) { onRemoveEmptyPages(); }, ID_RemoveEmptyPages);
     Bind(wxEVT_MENU, [this](wxCommandEvent&) { onCopyPages(); }, ID_CopyPages);
     Bind(wxEVT_MENU, [this](wxCommandEvent&) { onKeyboard(); }, ID_Keyboard);
+    Bind(wxEVT_MENU, [this](wxCommandEvent&) { onChannels(); }, ID_Channels);
     Bind(wxEVT_MENU, [this](wxCommandEvent&) { onControllers(); }, ID_Controllers);
     Bind(wxEVT_MENU, [this](wxCommandEvent&) { onTemplateOptions(); }, ID_TemplateOptions);
     Bind(wxEVT_MENU, [this](wxCommandEvent&) {
@@ -743,6 +747,23 @@ void MainFrame::onKeyboard() {
     layout_.zones = changed.zones;
     recordChange("Change keyboard zones", before, selectedSlot());
     say(u8(keyboardText()));
+}
+
+void MainFrame::onChannels() {
+    ChannelsDialog dialog(this, layout_);
+    if (dialog.ShowModal() != wxID_OK) return;
+    std::map<int, int> changes = dialog.changes();
+    if (changes.empty()) return;
+    kmidi::Layout before = layout_;
+    auto selection = selectedSlot();
+    remapChannels(layout_, changes);
+    refreshAll();
+    if (selection) selectSlot(*selection, false);
+    recordChange("Change MIDI channels", before, selection);
+    wxString text;
+    for (const auto& [from, to] : changes)
+        text += wxString::Format("%s %d moved to %d", text.empty() ? "Channel" : ", channel", from + 1, to + 1);
+    say(text + wxString::Format(". The template's channel is %d.", layout_.midiChannel + 1));
 }
 
 void MainFrame::onControllers() {

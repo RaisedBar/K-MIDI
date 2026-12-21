@@ -90,6 +90,8 @@ extern const char* const kCopyPagesDialog;
 extern const char* const kCopyFirst;
 extern const char* const kCopyLast;
 extern const char* const kCopyChannel;
+extern const char* const kChannelsDialog;
+extern const char* const kChannelsChoice;
 extern const char* const kKeyboardDialog;
 extern const char* const kKeyboardZone;
 extern const char* const kKeyboardHighestKey;

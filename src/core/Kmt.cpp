@@ -794,4 +794,166 @@ Layout loadKmt(const std::string& utf8Path) {
     return parseKmt(text);
 }
 
+namespace {
+
+const char* const kControllerKeys[] = {"pedal_assignments", "touchstrip_assignments", "wheel_assignments"};
+
+// Every midi_channel value under a JSON node
+void collectChannels(const json& node, std::set<int>& out) {
+    if (node.is_object()) {
+        for (const auto& [key, value] : node.items()) {
+            if (key == "midi_channel" && value.is_number_integer()) out.insert(value.get<int>());
+            else collectChannels(value, out);
+        }
+    } else if (node.is_array()) {
+        for (const json& value : node) collectChannels(value, out);
+    }
+}
+
+// Changes every midi_channel value under a JSON node that the map holds; returns whether any changed
+bool mapChannels(json& node, const std::map<int, int>& to) {
+    bool changed = false;
+    if (node.is_object()) {
+        for (auto& [key, value] : node.items()) {
+            if (key == "midi_channel" && value.is_number_integer()) {
+                auto it = to.find(value.get<int>());
+                if (it != to.end() && it->second != value.get<int>()) {
+                    value = it->second;
+                    changed = true;
+                }
+            } else if (mapChannels(value, to)) {
+                changed = true;
+            }
+        }
+    } else if (node.is_array()) {
+        for (json& value : node)
+            if (mapChannels(value, to)) changed = true;
+    }
+    return changed;
+}
+
+// "1", "1 and 2", "1, 2 and 8 to 12": numbers from 0 shown from 1, runs joined
+std::string numberList(const std::vector<int>& numbers) {
+    std::vector<std::string> parts;
+    for (size_t i = 0; i < numbers.size();) {
+        size_t j = i;
+        while (j + 1 < numbers.size() && numbers[j + 1] == numbers[j] + 1) ++j;
+        std::string part = std::to_string(numbers[i] + 1);
+        if (j > i + 1) part += " to " + std::to_string(numbers[j] + 1);
+        else if (j == i + 1) parts.push_back(part), part = std::to_string(numbers[j] + 1);
+        parts.push_back(part);
+        i = j + 1;
+    }
+    std::string out;
+    for (size_t i = 0; i < parts.size(); ++i) {
+        if (i) out += i + 1 == parts.size() ? " and " : ", ";
+        out += parts[i];
+    }
+    return out;
+}
+
+}  // namespace
+
+std::vector<ChannelUse> channelUses(const Layout& layout) {
+    std::map<int, ChannelUse> uses;
+    auto use = [&](int channel) -> ChannelUse& {
+        ChannelUse& u = uses[channel];
+        u.channel = channel;
+        return u;
+    };
+    use(layout.midiChannel).templateChannel = true;
+    for (int p = 0; p < static_cast<int>(layout.pages.size()); ++p) {
+        const Page& page = layout.pages[p];
+        for (int i = 0; i < kControlsPerRow; ++i)
+            for (const Slot* slot : {&page.knobs[i], &page.buttons[i]}) {
+                if (slot->empty()) continue;
+                std::set<int> channels;
+                if (!slot->kept.empty()) {
+                    collectChannels(json::parse(slot->kept, nullptr, false), channels);
+                } else {
+                    channels.insert(layout.channelOf(slot->channel));
+                }
+                for (int c : channels) {
+                    if (c < 0 || c > 15) continue;
+                    ChannelUse& u = use(c);
+                    ++u.controls;
+                    if (u.pages.empty() || u.pages.back() != p) u.pages.push_back(p);
+                }
+            }
+    }
+    for (size_t z = 0; z < layout.zones.size(); ++z) {
+        if (layout.zones[z].disabled) continue;
+        use(layout.channelOf(layout.zones[z].channel))
+            .keys.push_back({layout.zoneLowestKey(static_cast<int>(z)), layout.zones[z].highestKey});
+    }
+    if (layout.kmtBase.empty()) {
+        use(layout.midiChannel).controllers = true;
+    } else {
+        json doc = json::parse(layout.kmtBase, nullptr, false);
+        std::set<int> channels;
+        for (const char* key : kControllerKeys)
+            if (doc.contains(key)) collectChannels(doc[key], channels);
+        for (int c : channels) {
+            // Those on the template's channel when it was read follow the template's channel
+            int channel = c == layout.kmtBaseChannel ? layout.midiChannel : c;
+            if (channel >= 0 && channel <= 15) use(channel).controllers = true;
+        }
+    }
+    std::vector<ChannelUse> out;
+    for (auto& [channel, u] : uses) out.push_back(u);
+    return out;
+}
+
+std::string describeChannelUse(const ChannelUse& use) {
+    std::vector<std::string> parts;
+    if (use.controls)
+        parts.push_back(std::to_string(use.controls) + (use.controls == 1 ? " control" : " controls") +
+                        (use.pages.size() == 1 ? " on page " : " on pages ") + numberList(use.pages));
+    for (const auto& [low, high] : use.keys)
+        parts.push_back(low == high ? "key " + noteName(low) : "keys " + noteName(low) + " to " + noteName(high));
+    if (use.controllers) parts.push_back("the wheels, pedals or touch strip");
+    std::string text = use.templateChannel ? "the template's channel" : "";
+    for (size_t i = 0; i < parts.size(); ++i) {
+        if (i == 0) text += text.empty() ? "" : ": ";
+        else text += i + 1 == parts.size() ? " and " : ", ";
+        text += parts[i];
+    }
+    return text.empty() ? "nothing" : text;
+}
+
+void remapChannels(Layout& layout, const std::map<int, int>& to) {
+    auto mapped = [&](int channel) {
+        auto it = to.find(channel);
+        return it == to.end() ? channel : it->second;
+    };
+    for (Page& page : layout.pages)
+        for (int i = 0; i < kControlsPerRow; ++i)
+            for (Slot* slot : {&page.knobs[i], &page.buttons[i]}) {
+                if (slot->channel != kTemplateChannel) slot->channel = mapped(slot->channel);
+                if (!slot->kept.empty()) {
+                    json kept = json::parse(slot->kept, nullptr, false);
+                    if (!kept.is_discarded() && mapChannels(kept, to)) slot->kept = kept.dump();
+                }
+            }
+    for (KeyZone& zone : layout.zones)
+        if (zone.channel != kTemplateChannel) zone.channel = mapped(zone.channel);
+    if (!layout.kmtBase.empty()) {
+        // As setControllers does: those that follow the template's channel (on kmtBaseChannel) are first put on
+        // the template's present channel, so every channel in the JSON is the one actually sent; then all are moved
+        json doc = json::parse(layout.kmtBase, nullptr, false);
+        bool changed = false;
+        for (const char* key : kControllerKeys) {
+            if (!doc.contains(key)) continue;
+            if (layout.kmtBaseChannel != layout.midiChannel) {
+                setChannels(doc[key], layout.kmtBaseChannel, layout.midiChannel);
+                changed = true;
+            }
+            if (mapChannels(doc[key], to)) changed = true;
+        }
+        if (changed) layout.kmtBase = doc.dump();
+        layout.kmtBaseChannel = mapped(layout.midiChannel);
+    }
+    layout.midiChannel = mapped(layout.midiChannel);
+}
+
 }  // namespace kmidi

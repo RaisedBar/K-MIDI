@@ -2,6 +2,7 @@
 // indents, keys in alphabetical order. See samples/kmt for a template made by Komplete Kontrol.
 #pragma once
 
+#include <map>
 #include <optional>
 #include <string>
 #include <vector>
@@ -91,5 +92,23 @@ Controllers readControllers(const Layout& layout);
 // Sets them in the layout (in kmtBase). Settings that aren't known, and any the call doesn't change, are left as
 // they were.
 void setControllers(Layout& layout, const Controllers& controllers);
+
+// A MIDI channel the template sends on, and what sends on it
+struct ChannelUse {
+    int channel = 0;                          // 0-15
+    bool templateChannel = false;             // it is the template's channel
+    int controls = 0;                         // knobs and buttons (not empty ones)
+    std::vector<int> pages;                   // the pages (from 0) with controls on it
+    std::vector<std::pair<int, int>> keys;    // the keyboard zones' keys on it: lowest and highest
+    bool controllers = false;                 // some of the wheels, pedals and touch strip
+};
+// The channels the template sends on, in order
+std::vector<ChannelUse> channelUses(const Layout& layout);
+// What sends on a channel, as a phrase: "the template's channel: 40 controls on pages 1, 2 and 8 to 12, keys C-1 to
+// B2, and the wheels, pedals or touch strip"
+std::string describeChannelUse(const ChannelUse& use);
+// Moves everything that sends on each channel in the map (0-15) to the channel it maps to, all at once: controls,
+// keyboard zones, the template's channel, and the wheels, pedals and touch strip. Channels not in the map stay.
+void remapChannels(Layout& layout, const std::map<int, int>& to);
 
 }  // namespace kmidi

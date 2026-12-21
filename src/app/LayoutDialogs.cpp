@@ -107,6 +107,78 @@ int CopyPagesDialog::firstPage() const { return first_->GetValue() - 1; }
 int CopyPagesDialog::lastPage() const { return last_->GetValue() - 1; }
 int CopyPagesDialog::channel() const { return channel_->GetSelection(); }
 
+// ---- MIDI channels ------------------------------------------------------------------------------
+
+ChannelsDialog::ChannelsDialog(wxWindow* parent, const kmidi::Layout& layout)
+    : wxDialog(parent, wxID_ANY, "MIDI channels") {
+    auto* top = new wxBoxSizer(wxVERTICAL);
+    // Long texts are wrapped by Windows itself, in a label sized for the wrapped text: wxStaticText::Wrap would put
+    // line breaks into the text, and screen readers would read them in the controls' names
+    auto wrapped = [this](const wxString& text, int width) {
+        auto* label = new wxStaticText(this, wxID_ANY, text, wxDefaultPosition, wxDefaultSize, wxST_NO_AUTORESIZE);
+        label->Wrap(FromDIP(width));
+        wxSize size = label->GetBestSize();
+        label->SetLabel(text);
+        label->SetMinSize(size);
+        label->SetSize(size);
+        return label;
+    };
+    top->Add(wrapped("Choose the channel each part of the template sends on. Everything on a channel moves "
+                     "together: its controls, its keys, and the wheels, pedals and touch strip.",
+                     460),
+             0, wxALL, 10);
+    auto* grid = new wxFlexGridSizer(2, 6, 10);
+    grid->AddGrowableCol(1);
+    bool first = true;
+    for (const ChannelUse& use : channelUses(layout)) {
+        wxString name = wxString::Format("Channel %d, %s, moves to", use.channel + 1,
+                                         wxString::FromUTF8(describeChannelUse(use)));
+        // The label is made before its list, so Windows screen readers name the list after it
+        grid->Add(wrapped((first ? "&" : "") + name + ":", 360), 0, wxALIGN_CENTER_VERTICAL);
+        auto* choice = new wxChoice(this, wxID_ANY);
+        grid->Add(choice, 1, wxALIGN_CENTER_VERTICAL);
+        a11y::setName(choice, name);
+        for (int c = 1; c <= 16; ++c) choice->Append(wxString::Format("%d", c));
+        choice->SetSelection(use.channel);
+        help::set(choice, wxString::Format("Channel %d", use.channel + 1), help::kChannelsChoice);
+        from_.push_back(use.channel);
+        to_.push_back(choice);
+        first = false;
+    }
+    top->Add(grid, 1, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 10);
+    finish(this, top, help::kChannelsDialog);
+    if (!to_.empty()) to_.front()->SetFocus();
+}
+
+std::map<int, int> ChannelsDialog::changes() const {
+    std::map<int, int> out;
+    for (size_t i = 0; i < from_.size(); ++i)
+        if (to_[i]->GetSelection() != from_[i]) out[from_[i]] = to_[i]->GetSelection();
+    return out;
+}
+
+bool ChannelsDialog::TransferDataFromWindow() {
+    // Two channels moved onto one would mix their parts; check that this is meant
+    std::map<int, std::vector<int>> onto;
+    for (size_t i = 0; i < from_.size(); ++i) onto[to_[i]->GetSelection()].push_back(from_[i]);
+    for (const auto& [target, sources] : onto) {
+        if (sources.size() < 2) continue;
+        wxString names;
+        for (size_t i = 0; i < sources.size(); ++i)
+            names += wxString::Format("%s%d", i == 0 ? "" : i + 1 == sources.size() ? " and " : ", ", sources[i] + 1);
+        int answer = wxMessageBox(
+            wxString::Format("Channels %s would all send on channel %d, so their parts would play and be edited "
+                             "together. Do that anyway? Choose No to pick different channels.",
+                             names, target + 1),
+            GetTitle(), wxYES_NO | wxNO_DEFAULT | wxICON_WARNING, this);
+        if (answer != wxYES) {
+            to_[std::find(from_.begin(), from_.end(), sources[1]) - from_.begin()]->SetFocus();
+            return false;
+        }
+    }
+    return true;
+}
+
 // ---- Keyboard -----------------------------------------------------------------------------------
 
 KeyboardDialog::KeyboardDialog(wxWindow* parent, const kmidi::Layout& layout)
