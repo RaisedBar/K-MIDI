@@ -169,6 +169,9 @@ https://community.native-instruments.com/discussion/34299 (read 2026-12-21 throu
 
 ## Still to do
 
+- Telling people about K-MIDI (the user asked, 2026-12-21): investigate posting a link to K-MIDI in the Native
+  Instruments forum (perhaps the template sharing thread, https://community.native-instruments.com/discussion/34278),
+  and send a link to the Komplete Kontrol email list.
 - Templates still wanted (the user asked, 2026-12-21): the user's Roland Boutique units (ask which ones; Asp has
   definitions under `Roland/Boutique`) and an Eventide Blackhole pedal.
 - Test the Prophet '08 templates (whether its bipolar CCs are centred at 64; in MultiMode, that CCs on channel 2
