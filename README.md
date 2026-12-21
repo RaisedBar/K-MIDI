@@ -261,7 +261,8 @@ When you close the window with unsaved changes, you are asked whether to save th
 
 ## Menus and keyboard shortcuts
 
-F1 (Help > Keyboard shortcuts) lists the most-used shortcuts.
+F1 (Help > Help for the current item) describes the control with the focus, and Shift+F1 (Help > Keyboard
+shortcuts) lists the most-used shortcuts. See [Help](#help).
 
 **File**
 
@@ -307,12 +308,30 @@ F1 (Help > Keyboard shortcuts) lists the most-used shortcuts.
 
 | Command | Shortcut |
 | --- | --- |
-| Keyboard shortcuts | F1 |
+| Help for the current item | F1 |
+| Keyboard shortcuts | Shift+F1 |
 | About K-MIDI | |
 
 The Control menu's commands act on the selected parameters or the selected template control wherever the focus
 is, so on Windows you can, for example, press Alt+Right while in the parameters list. (On a Mac, the move
 shortcuts work only in the template controls list: see [Using K-MIDI on a Mac](#using-k-midi-on-a-mac).)
+
+## Help
+
+F1 shows help for the control with the focus, wherever you are, including in the Edit control dialog:
+
+- First, what the control is and how to use it. For the two lists, this starts with the selected item, e.g.
+  "Page 1, knob 3, labelled Cutoff, sends CC 74. 0 to 127." or "Cutoff sends CC 74, 0 to 127. It is on page 1,
+  knob 3."
+- Then the group of controls it belongs to (the template settings, placing parameters, or arranging the template).
+- Then the window or dialog as a whole.
+
+The help is a web page in a window of its own, so your screen reader can read it in browse mode, with headings
+for each part. Escape closes it and puts you back where you were, and Shift+F1 goes on to the list of keyboard
+shortcuts. On Windows the page needs the Microsoft Edge WebView2 Runtime, which comes with Windows 11 and with
+Microsoft Edge on Windows 10; without it, the same help is shown as text in a read-only text box.
+
+Shift+F1 lists the keyboard shortcuts in the same way.
 
 ## Undo and redo
 
@@ -554,7 +573,7 @@ Other things to know on a Mac:
 
 - Turn on keyboard navigation (System Settings > Keyboard > Keyboard navigation) so that Tab moves to the lists
   and buttons as well as the text fields.
-- F1 may need the Fn key. The shortcuts are also listed under Help.
+- F1 and Shift+F1 may need the Fn key. Both are also in the Help menu.
 - Exit and About K-MIDI are in the K-MIDI application menu, where macOS puts them.
 
 **What has been checked:** the Mac list code (wxDataViewCtrl) builds and works on Windows, using the CMake option
@@ -605,6 +624,8 @@ src/app/             the wxWidgets program
   MainFrame.*        the main window, menus and commands
   SlotDialog.*       the Edit control dialog
   TableView.*        the lists: a Windows list view, or a native table (wxDataViewCtrl) on macOS
+  ContextHelp.*      F1 help: shows each control's help in a web view (wxWebView), or a text box without one
+  HelpTexts.cpp      the help texts and the keyboard shortcut list
   Announce.h         screen reader helpers: spoken messages and accessible names
   Announce_msw.cpp   Windows: spoken messages (UI Automation notifications)
   Accessibility_msw.cpp   Windows: accessible names (MSAA dynamic annotation)

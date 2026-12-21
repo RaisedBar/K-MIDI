@@ -37,7 +37,6 @@ private:
     void onClear();
     void onAddPage();
     void onRemoveEmptyPages();
-    void onShortcuts();
     void onClose(wxCloseEvent& event);
     bool onSlotKey(const wxKeyEvent& event);
     bool onParamKey(const wxKeyEvent& event);
@@ -59,6 +58,8 @@ private:
     wxString slotText(long row, int column) const;
     wxString slotParameterText(const kmidi::Slot& slot) const;
     wxString slotSettingsText(kmidi::SlotId id, const kmidi::Slot& slot) const;
+    wxString selectedParameterHelp() const;  // the start of F1's help for the lists
+    wxString selectedSlotHelp() const;
     void updateState();  // the title's "(changed)" and the Undo and Redo menu items
     bool confirmDiscard();
     void say(const wxString& text);

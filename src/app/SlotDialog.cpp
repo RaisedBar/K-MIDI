@@ -12,6 +12,7 @@
 #include <wx/textctrl.h>
 
 #include "Announce.h"
+#include "ContextHelp.h"
 
 using namespace kmidi;
 
@@ -50,6 +51,7 @@ SlotDialog::SlotDialog(wxWindow* parent, SlotId id, const Slot& slot, const Para
     label_ = static_cast<wxTextCtrl*>(addRow("&Label:", [](wxWindow* p) -> wxWindow* { return new wxTextCtrl(p, wxID_ANY); }));
     label_->SetValue(wxString::FromUTF8(slot.label));
     label_->SetMinSize(wxSize(250, -1));
+    help::set(label_, "Label", help::kSlotLabel);
 
     bool knob = id.kind == ControlKind::Knob;
     if (!knob) {
@@ -58,6 +60,7 @@ SlotDialog::SlotDialog(wxWindow* parent, SlotId id, const Slot& slot, const Para
             return new wxChoice(p, wxID_ANY, wxDefaultPosition, wxDefaultSize, 2, choices);
         }));
         mode_->SetSelection(slot.mode == ButtonMode::Increment ? 1 : 0);
+        help::set(mode_, "When pressed", help::kSlotMode);
     }
     auto makeSpin = [](wxWindow* p) -> wxWindow* {
         return new wxSpinCtrl(p, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxSP_ARROW_KEYS, 0, 127, 0);
@@ -66,21 +69,28 @@ SlotDialog::SlotDialog(wxWindow* parent, SlotId id, const Slot& slot, const Para
     minimum_->SetValue(slot.minimum);
     maximum_ = static_cast<wxSpinCtrl*>(addRow(knob ? "&Highest value:" : "&Highest (on) value:", makeSpin));
     maximum_->SetValue(slot.maximum);
+    help::set(minimum_, knob ? "Lowest value" : "Lowest (off) value",
+              knob ? help::kSlotMinimumKnob : help::kSlotMinimumButton);
+    help::set(maximum_, knob ? "Highest value" : "Highest (on) value",
+              knob ? help::kSlotMaximumKnob : help::kSlotMaximumButton);
     if (knob) {
         display_ = static_cast<wxChoice*>(addRow("&Show value as:", [](wxWindow* p) -> wxWindow* {
             wxString choices[] = {"Whole number", "Percent"};
             return new wxChoice(p, wxID_ANY, wxDefaultPosition, wxDefaultSize, 2, choices);
         }));
         display_->SetSelection(slot.display == KnobDisplay::Percent ? 1 : 0);
+        help::set(display_, "Show value as", help::kSlotDisplay);
     } else {
         step_ = static_cast<wxSpinCtrl*>(addRow("S&tep:", [](wxWindow* p) -> wxWindow* {
             return new wxSpinCtrl(p, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxSP_ARROW_KEYS, 1,
                                   127, 1);
         }));
         step_->SetValue(slot.step);
+        help::set(step_, "Step", help::kSlotStep);
         grid->AddSpacer(0);
         wrap_ = new wxCheckBox(this, wxID_ANY, "&Go back to the lowest value after the highest");
         wrap_->SetValue(slot.wrap);
+        help::set(wrap_, "Go back to the lowest value after the highest", help::kSlotWrap);
         grid->Add(wrap_);
         colour_ = static_cast<wxChoice*>(addRow("&Colour:", [](wxWindow* p) -> wxWindow* {
             wxArrayString names;
@@ -89,12 +99,17 @@ SlotDialog::SlotDialog(wxWindow* parent, SlotId id, const Slot& slot, const Para
         }));
         int colour = colour_->FindString(wxString::FromUTF8(slot.colour));
         colour_->SetSelection(colour == wxNOT_FOUND ? 0 : colour);
+        help::set(colour_, "Colour", help::kSlotColour);
         mode_->Bind(wxEVT_CHOICE, [this](wxCommandEvent&) { updateEnabled(); });
     }
 
     top->Add(grid, 1, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 10);
     top->Add(CreateStdDialogButtonSizer(wxOK | wxCANCEL), 0, wxEXPAND | wxALL, 10);
     SetSizerAndFit(top);
+    help::set(this, GetTitle(), help::kSlotDialog);
+    help::set(FindWindow(wxID_OK), "OK", help::kSlotOk);
+    help::set(FindWindow(wxID_CANCEL), "Cancel", help::kSlotCancel);
+    help::enableF1(this);
     updateEnabled();
     label_->SetFocus();
     label_->SelectAll();

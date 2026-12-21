@@ -14,6 +14,7 @@
 #include <wx/textctrl.h>
 
 #include "Announce.h"
+#include "ContextHelp.h"
 #include "Kmt.h"
 #include "Library.h"
 #include "SlotDialog.h"
@@ -41,6 +42,7 @@ enum {
     ID_Clear,
     ID_AddPage,
     ID_RemoveEmptyPages,
+    ID_ContextHelp,
     ID_Shortcuts,
 };
 
@@ -106,7 +108,9 @@ MainFrame::MainFrame() : wxFrame(nullptr, wxID_ANY, "K-MIDI", wxDefaultPosition,
     layoutMenu->Append(ID_RemoveEmptyPages, "&Remove empty pages at the end");
 
     auto* helpMenu = new wxMenu;
-    helpMenu->Append(ID_Shortcuts, "&Keyboard shortcuts\tF1");
+    helpMenu->Append(ID_ContextHelp, "&Help for the current item\tF1",
+                     "Describe the control with the focus, its group and the window");
+    helpMenu->Append(ID_Shortcuts, "&Keyboard shortcuts\tShift+F1");
     helpMenu->Append(wxID_ABOUT, "&About K-MIDI");
 
     auto* menuBar = new wxMenuBar;
@@ -152,8 +156,10 @@ MainFrame::MainFrame() : wxFrame(nullptr, wxID_ANY, "K-MIDI", wxDefaultPosition,
                                 [this](long row, int column) { return paramText(row, column); }, "Parameters");
     left->Add(paramTable_, 1, wxEXPAND);
     auto* paramButtons = new wxBoxSizer(wxHORIZONTAL);
-    paramButtons->Add(new wxButton(panel, ID_PlaceKnob, "Place on a &knob"), 0, wxRIGHT, 6);
-    paramButtons->Add(new wxButton(panel, ID_PlaceButton, "Place on a b&utton"));
+    auto* placeKnob = new wxButton(panel, ID_PlaceKnob, "Place on a &knob");
+    auto* placeButton = new wxButton(panel, ID_PlaceButton, "Place on a b&utton");
+    paramButtons->Add(placeKnob, 0, wxRIGHT, 6);
+    paramButtons->Add(placeButton);
     left->Add(paramButtons, 0, wxTOP, 6);
     lists->Add(left, 1, wxEXPAND | wxRIGHT, 10);
 
@@ -163,17 +169,39 @@ MainFrame::MainFrame() : wxFrame(nullptr, wxID_ANY, "K-MIDI", wxDefaultPosition,
                                [this](long row, int column) { return slotText(row, column); }, "Template controls");
     right->Add(slotTable_, 1, wxEXPAND);
     auto* slotButtons = new wxBoxSizer(wxHORIZONTAL);
-    slotButtons->Add(new wxButton(panel, ID_MoveLeft, "Mo&ve left"), 0, wxRIGHT, 6);
-    slotButtons->Add(new wxButton(panel, ID_MoveRight, "Move &right"), 0, wxRIGHT, 6);
-    slotButtons->Add(new wxButton(panel, ID_SwitchKind, "&Switch knob/button"), 0, wxRIGHT, 6);
-    slotButtons->Add(new wxButton(panel, ID_Edit, "E&dit..."), 0, wxRIGHT, 6);
-    slotButtons->Add(new wxButton(panel, ID_Clear, "Cle&ar"));
+    auto* moveLeft = new wxButton(panel, ID_MoveLeft, "Mo&ve left");
+    auto* moveRight = new wxButton(panel, ID_MoveRight, "Move &right");
+    auto* switchKind = new wxButton(panel, ID_SwitchKind, "&Switch knob/button");
+    auto* edit = new wxButton(panel, ID_Edit, "E&dit...");
+    auto* clear = new wxButton(panel, ID_Clear, "Cle&ar");
+    for (wxButton* b : {moveLeft, moveRight, switchKind, edit})
+        slotButtons->Add(b, 0, wxRIGHT, 6);
+    slotButtons->Add(clear);
     right->Add(slotButtons, 0, wxTOP, 6);
     lists->Add(right, 1, wxEXPAND);
 
     top->Add(lists, 1, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 10);
     panel->SetSizer(top);
     CreateStatusBar();
+
+    // ---- Help (F1) ----
+    help::set(this, "K-MIDI", help::kMainWindow);
+    help::setGroup({nameText_, channelSpin_, colourChoice_}, "the template settings", help::kTemplateSettings);
+    help::set(nameText_, "Template name", help::kTemplateName);
+    help::set(channelSpin_, "MIDI channel", help::kMidiChannel);
+    help::set(colourChoice_, "Colour", help::kColour);
+    help::setGroup({paramTable_, placeKnob, placeButton}, "placing parameters", help::kParameterGroup);
+    help::set(paramTable_, "Parameters list", [this] { return selectedParameterHelp() + help::kParameters; });
+    help::set(placeKnob, "Place on a knob", help::kPlaceKnob);
+    help::set(placeButton, "Place on a button", help::kPlaceButton);
+    help::setGroup({slotTable_, moveLeft, moveRight, switchKind, edit, clear}, "arranging the template",
+                   help::kControlGroup);
+    help::set(slotTable_, "Template controls list", [this] { return selectedSlotHelp() + help::kTemplateControls; });
+    help::set(moveLeft, "Move left", help::kMoveLeft);
+    help::set(moveRight, "Move right", help::kMoveRight);
+    help::set(switchKind, "Switch knob/button", help::kSwitchKind);
+    help::set(edit, "Edit", help::kEdit);
+    help::set(clear, "Clear", help::kClear);
 
     // ---- Events ----
     Bind(wxEVT_MENU, [this](wxCommandEvent&) { onOpenInstrument(); }, ID_OpenInstrument);
@@ -196,7 +224,11 @@ MainFrame::MainFrame() : wxFrame(nullptr, wxID_ANY, "K-MIDI", wxDefaultPosition,
     Bind(wxEVT_MENU, [this](wxCommandEvent&) { onAutoLayout(); }, ID_AutoLayout);
     Bind(wxEVT_MENU, [this](wxCommandEvent&) { onAddPage(); }, ID_AddPage);
     Bind(wxEVT_MENU, [this](wxCommandEvent&) { onRemoveEmptyPages(); }, ID_RemoveEmptyPages);
-    Bind(wxEVT_MENU, [this](wxCommandEvent&) { onShortcuts(); }, ID_Shortcuts);
+    Bind(wxEVT_MENU, [this](wxCommandEvent&) {
+        wxWindow* focus = wxWindow::FindFocus();
+        help::show(focus ? focus : this, this);
+    }, ID_ContextHelp);
+    Bind(wxEVT_MENU, [this](wxCommandEvent&) { help::showShortcuts(this); }, ID_Shortcuts);
     Bind(wxEVT_MENU, [this](wxCommandEvent&) {
         wxMessageBox("K-MIDI 0.1\n\nMakes Native Instruments Kontrol S MK3 MIDI templates (.kmt) from "
                      "Cakewalk .ins, Asp .toml and REAPER .reabank instrument definitions.",
@@ -617,29 +649,39 @@ void MainFrame::onRemoveEmptyPages() {
     say(wxString::Format("Removed %zu pages. There are %zu.", removed, layout_.pages.size()));
 }
 
-void MainFrame::onShortcuts() {
-    wxString text =
-        "In the parameters list:\n"
-        "  Enter or Ctrl+P: place the selected parameters on the next empty knobs (buttons for switches), "
-        "after the control selected in the template list\n"
-        "  Ctrl+K: place on knobs.  Ctrl+Shift+K: place on buttons\n\n"
-        "In the template controls list (each page lists knobs 1 to 8, then buttons 1 to 8):\n"
-        "  Enter or Ctrl+E: edit the control's label and range\n"
-        "  Alt+Left, Alt+Right: move the control left or right, swapping it with the one it moves over; "
-        "knob 8 moves on to knob 1 of the next page\n"
-        "  Alt+Page Up, Alt+Page Down: move it to the previous or next page\n"
-        "  Ctrl+B: switch it between a knob and a button\n"
-        "  Delete: clear it\n\n"
-        "Ctrl+Z: undo.  Ctrl+Y: redo.\n"
-        "Ctrl+L: automatic layout.  Ctrl+Shift+N: add a page.\n"
-        "Ctrl+O: open an instrument.  Ctrl+Shift+O: open a template.  Ctrl+S: save the template.";
-#ifdef __WXOSX__
-    // On a Mac, Ctrl in these shortcuts is Command and Alt is Option; redo is Command+Shift+Z
-    text.Replace("Ctrl+Y", "Ctrl+Shift+Z");
-    text.Replace("Ctrl+", "Command+");
-    text.Replace("Alt+", "Option+");
-#endif
-    wxMessageBox(text, "Keyboard shortcuts", wxOK | wxICON_INFORMATION, this);
+wxString MainFrame::selectedParameterHelp() const {
+    std::vector<const Parameter*> parameters = selectedParameters();
+    if (parameters.size() > 1) return wxString::Format("%zu parameters are selected.\n", parameters.size());
+    if (parameters.empty()) return instrument_.parameters.empty() ? "Open an instrument to list its parameters.\n" : "";
+    const Parameter& p = *parameters.front();
+    wxString text = wxString::Format("%s sends %s %d", u8(p.name), kindName(p.kind), p.number);
+    if (p.valueNames.empty()) {
+        text += ", " + rangeText(p.minimum, p.maximum) + ".";
+    } else {
+        text += ". Its values are:";
+        for (const auto& [value, name] : p.valueNames)
+            text += wxString::Format(" %d %s,", value, u8(name));
+        text.RemoveLast();
+        text += ".";
+    }
+    if (!canAssign(p))
+        text += " It can't be placed: Kontrol S MK3 templates only send CCs.";
+    else if (auto id = layout_.find(p.ref()))
+        text += u8(" It is on " + describe(*id) + ".");
+    else
+        text += " It isn't placed.";
+    return text + "\n";
+}
+
+wxString MainFrame::selectedSlotHelp() const {
+    auto id = selectedSlot();
+    if (!id) return {};
+    const Slot& slot = layout_.at(*id);
+    wxString where = u8(describe(*id));
+    if (slot.empty())
+        return where + " is empty. To use it, select a parameter in the parameters list and place it here.\n";
+    return wxString::Format("%s, labelled %s, sends %s. %s.\n", where, u8(slot.label), slotParameterText(slot),
+                            slotSettingsText(*id, slot));
 }
 
 // ---------------------------------------------------------------------------------------------

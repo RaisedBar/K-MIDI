@@ -4,7 +4,12 @@
   "version": "0.1.0",
   "description": "Makes Native Instruments Kontrol S MK3 MIDI templates (.kmt) from Cakewalk .ins and Asp .toml instrument definitions",
   "dependencies": [
-    "wxwidgets",
+    {
+      "name": "wxwidgets",
+      "features": [
+        "webview"
+      ]
+    },
     "nlohmann-json",
     "tomlplusplus"
   ],

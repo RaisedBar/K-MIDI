@@ -63,6 +63,8 @@ set(APP_SOURCES
     src/app/MainFrame.cpp    src/app/MainFrame.h
     src/app/SlotDialog.cpp   src/app/SlotDialog.h
     src/app/TableView.cpp    src/app/TableView.h
+    src/app/ContextHelp.cpp  src/app/ContextHelp.h
+    src/app/HelpTexts.cpp
     src/app/Announce.h
 )
 # Screen reader helpers for each platform
@@ -79,7 +81,7 @@ endif()
 option(KMIDI_TABLE_USE_DATAVIEW "Use the macOS list implementation on Windows too (testing only)" OFF)
 
 add_executable(KMidi WIN32 MACOSX_BUNDLE ${APP_SOURCES})
-target_link_libraries(KMidi PRIVATE KMidiCore wx::core wx::base)
+target_link_libraries(KMidi PRIVATE KMidiCore wx::core wx::base wx::webview)
 # The program is called K-MIDI (K-MIDI.exe, K-MIDI.app); the target is KMidi, as CMake target names are simplest without a hyphen
 set_target_properties(KMidi PROPERTIES OUTPUT_NAME "K-MIDI")
 target_compile_options(KMidi PRIVATE $<$<COMPILE_LANGUAGE:CXX>:${KMIDI_WARNINGS}>)
@@ -90,8 +92,15 @@ if(WIN32)
     target_link_libraries(KMidi PRIVATE uiautomationcore oleacc)
     # The application manifest (DPI awareness, common controls v6) comes from wx/msw/wx.rc.
     target_link_options(KMidi PRIVATE /MANIFEST:NO)
+    # The web view that shows F1 help (Microsoft Edge WebView2) loads WebView2Loader.dll at run time, so neither
+    # vcpkg's automatic copying of DLLs nor the install step's dependency scan finds it.
+    set(KMIDI_WEBVIEW2_LOADER
+        "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/$<$<CONFIG:Debug>:debug/>bin/WebView2Loader.dll")
+    add_custom_command(TARGET KMidi POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different "${KMIDI_WEBVIEW2_LOADER}" "$<TARGET_FILE_DIR:KMidi>"
+        COMMENT "Copying WebView2Loader.dll")
 elseif(APPLE)
-    target_link_libraries(KMidi PRIVATE "-framework AppKit")
+    target_link_libraries(KMidi PRIVATE "-framework AppKit" "-framework WebKit")
     set_target_properties(KMidi PROPERTIES
         MACOSX_BUNDLE_BUNDLE_NAME "K-MIDI"
         MACOSX_BUNDLE_GUI_IDENTIFIER "io.github.raisedbar.k-midi"
@@ -114,6 +123,7 @@ if(WIN32)
             POST_EXCLUDE_REGEXES "[/\\\\][Ss]ystem32[/\\\\]"
         RUNTIME DESTINATION .
     )
+    install(FILES "${KMIDI_WEBVIEW2_LOADER}" DESTINATION .)
     # The Visual C++ runtime goes next to the program, so users don't have to install it separately.
     # The Universal CRT is part of Windows 10 and later.
     set(CMAKE_INSTALL_SYSTEM_RUNTIME_DESTINATION .)

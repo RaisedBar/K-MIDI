@@ -69,6 +69,10 @@ records the old path.
 - Empty controls get CCs the instrument doesn't use.
 - Lists: a Windows list view on Windows. On macOS, wxDataViewCtrl, because wxWidgets draws its own list view there
   and VoiceOver can't read it. The CMake option `KMIDI_TABLE_USE_DATAVIEW=ON` tries the Mac list code on Windows.
+- F1 help follows 3wx (src/app/ContextHelp.*): each control is registered with help::set, groups of controls
+  laid out by a sizer with help::setGroup, and the texts are in HelpTexts.cpp (keep them in step with README.md).
+  The web view is Edge WebView2 on Windows (WebView2Loader.dll is copied next to the program and installed with
+  it) and WebKit on macOS. Without WebView2 the help is shown in a read-only text box.
 - Spoken messages use UI Automation notifications on Windows and VoiceOver announcements on macOS.
 - The program keeps no settings and writes nothing to the registry, so the portable zip is fully portable.
 - Mac libraries are linked statically through the vcpkg triplets in `triplets/`, for macOS 11 and later.
@@ -76,10 +80,6 @@ records the old path.
 
 ## Still to do
 
-- Context help: F1 currently shows the keyboard shortcuts. The global requirement is F1 for help on the focused
-  control, then its group, as an HTML page in a web view (falling back to a read-only text box), Escape to close,
-  Shift+F1 for the shortcuts list, and F1 in dialogs too, the way C:\Users\tim\P\3wx does it
-  (src/app/ContextHelp.*).
 - Program changes: presets are read from every format but not written, because no `.kmt` with a program change
   button has been found to show the format. One saved by Komplete Kontrol would unblock this.
 - Colours other than Violet, Fuchsia, Red and Mint haven't been tested in Komplete Kontrol.
