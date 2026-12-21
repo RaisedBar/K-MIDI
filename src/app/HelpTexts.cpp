@@ -146,7 +146,12 @@ const char* const kSlotMaximumButton =
     "When stepping, the highest value. It can't be below the lowest value.";
 
 const char* const kSlotDisplay =
-    "How the keyboard shows the knob's value: as a whole number (such as 64), or as a percentage of its range.";
+    "How the keyboard shows the knob's value. Whole number shows the value sent, such as 64. Percent shows how far "
+    "the knob is through its range. The two either-side-of-the-middle choices show the value counting from the "
+    "middle of the range, for settings such as pan or detune. Volume in decibels shows the value as a volume, as "
+    "General MIDI volume values are heard. Bipolar 50 is a setting templates posted in the Native Instruments "
+    "forum use, named as one of the template editors posted there names it; what it shows isn't known yet. A knob "
+    "from an opened template shown in a way K-MIDI doesn't know also has As in the template, which keeps it.";
 
 const char* const kSlotStep =
     "How far each press moves through the values: 1 to 127 to go up, or -1 to -127 to go down (a program change "

@@ -91,8 +91,11 @@ records the old path.
   the CC when read (Slot::blankShared; Komplete Kontrol's own spare buttons use CCs 112 to 119). Copied pages get
   fresh blanks.
 - The wheels, pedals and touch strip follow the template's channel only where they were on it when read
-  (Layout::kmtBaseChannel). Page names (Page::name) and short rows (Page::knobsRead, buttonsRead) are kept. Unknown knob display modes (bipolar_int and so on) are kept in
+  (Layout::kmtBaseChannel). Page names (Page::name) and short rows (Page::knobsRead, buttonsRead) are kept. Knob display modes K-MIDI doesn't know are kept in
   Slot::otherDisplay, and custom_label is kept as read.
+- Knob display modes: the six used in posted templates (Layout.cpp, kKnobDisplays, in the order of KnobDisplay),
+  with the names kmtHelper uses where the meaning isn't plain. What `bipolar_percent_50` shows isn't known; check
+  on the keyboard.
 - A button for a parameter with more than two named values steps through them; the step is the smallest that
   lands in each value's band (Layout.cpp, stepThroughBands).
 - The colour names offered (Layout.cpp, kColours) are "" (the keyboard's default), the 17 used in templates
@@ -134,8 +137,8 @@ records the old path.
   control labels to 16 characters and the template name to 1-32; not confirmed with Komplete Kontrol.
 - Features found in the forum survey (2026-12-21) that K-MIDI can't make or edit, with how often the 91
   templates use them:
-  - Knobs: `relative` (259 knobs, step 1 to 32) and `relative_offset` (1); display modes `bipolar_int` (413),
-    `bipolar_percent` (59), `gm_volume_db` (78), `bipolar_percent_50` (2).
+  - Knobs: `relative` (259 knobs, step 1 to 32) and `relative_offset` (1). (The display modes `bipolar_int`
+    (413 knobs), `bipolar_percent` (59), `gm_volume_db` (78) and `bipolar_percent_50` (2) are now offered.)
   - Buttons: `note_on` (3).
   - Template: picture (`image_data`, a data URL of a 1280 by 212 WebP, PNG or JPEG; 74 templates),
     `hide_template_name` (75), `midi_output_preference` (null for the keyboard's setting, `usb_priority`,

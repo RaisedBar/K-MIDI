@@ -901,9 +901,11 @@ wxString MainFrame::slotSettingsText(SlotId id, const Slot& slot) const {
     if (slot.empty()) return {};
     if (!slot.editable()) return "Can't be edited";
     if (id.kind == ControlKind::Knob) {
-        wxString display = !slot.otherDisplay.empty() ? u8(", shown as " + slot.otherDisplay)
-                           : slot.display == KnobDisplay::Percent ? wxString(", percent")
-                                                                  : wxString();
+        wxString display;
+        if (!slot.otherDisplay.empty())
+            display = u8(", shown as " + slot.otherDisplay);
+        else if (slot.display != KnobDisplay::Integer)
+            display = ", " + wxString(knobDisplayInfo(slot.display).label).Lower();
         return rangeText(slot.minimum, slot.maximum) + display;
     }
     switch (slot.mode) {

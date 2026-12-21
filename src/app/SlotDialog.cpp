@@ -90,15 +90,14 @@ SlotDialog::SlotDialog(wxWindow* parent, SlotId id, const Slot& slot, const Para
     help::set(maximum_, knob ? "Highest value" : "Highest (on) value",
               knob ? help::kSlotMaximumKnob : help::kSlotMaximumButton);
     if (knob) {
-        display_ = static_cast<wxChoice*>(addRow("&Show value as:", [](wxWindow* p) -> wxWindow* {
-            wxString choices[] = {"Whole number", "Percent"};
-            return new wxChoice(p, wxID_ANY, wxDefaultPosition, wxDefaultSize, 2, choices);
-        }));
+        display_ = static_cast<wxChoice*>(
+            addRow("&Show value as:", [](wxWindow* p) -> wxWindow* { return new wxChoice(p, wxID_ANY); }));
+        for (const KnobDisplayInfo& info : kKnobDisplays) display_->Append(info.label);
         if (!slot.otherDisplay.empty()) {
             display_->Append(wxString::FromUTF8("As in the template (" + slot.otherDisplay + ")"));
-            display_->SetSelection(2);
+            display_->SetSelection(static_cast<int>(kKnobDisplays.size()));
         } else {
-            display_->SetSelection(slot.display == KnobDisplay::Percent ? 1 : 0);
+            display_->SetSelection(static_cast<int>(slot.display));
         }
         help::set(display_, "Show value as", help::kSlotDisplay);
     } else {
@@ -174,8 +173,8 @@ bool SlotDialog::TransferDataFromWindow() {
     slot_.maximum = maximum_->GetValue();
     if (display_) {
         int display = display_->GetSelection();
-        if (display < 2) {
-            slot_.display = display == 1 ? KnobDisplay::Percent : KnobDisplay::Integer;
+        if (display >= 0 && display < static_cast<int>(kKnobDisplays.size())) {
+            slot_.display = kKnobDisplays[display].display;
             slot_.otherDisplay.clear();
         }
     }

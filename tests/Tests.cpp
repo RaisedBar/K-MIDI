@@ -287,7 +287,8 @@ static void testProgramChange() {
         const Slot& chorus = udo.at({6, ControlKind::Button, i});
         CHECK(chorus.mode == ButtonMode::Trigger && chorus.maximum == (i - 4) * 32);
     }
-    CHECK(udo.at({1, ControlKind::Knob, 4}).otherDisplay == "bipolar_int");
+    CHECK(udo.at({1, ControlKind::Knob, 4}).display == KnobDisplay::BipolarInteger &&
+          udo.at({1, ControlKind::Knob, 4}).otherDisplay.empty());
     CHECK(udo.at({0, ControlKind::Knob, 0}).label == "Cutoff");  // not custom, but not Komplete Kontrol's "CC n"
 
     // Every control the sample has comes back the same
@@ -466,6 +467,20 @@ static void testKeepingTemplates() {
     CHECK(placed["pages"][1]["knobs"][1]["mapping"]["assignment"]["cc"]["midi_cc_number"] != 23);
     CHECK(placed["pages"][1]["knobs"].size() == 8 && placed["pages"][1]["knobs"][0].is_null());
     CHECK(placed["pages"][1]["buttons"][0] == doc["pages"][1]["buttons"][0]);
+
+    // Each knob display mode is read and written by its .kmt name; an unknown one is kept
+    for (size_t i = 0; i < kKnobDisplays.size(); ++i) CHECK(static_cast<size_t>(kKnobDisplays[i].display) == i);
+    for (const char* mode : {"unipolar_int", "unipolar_percent", "bipolar_int", "bipolar_percent",
+                             "bipolar_percent_50", "gm_volume_db", "something_new"}) {
+        json one = doc;
+        one["pages"][0]["knobs"][0]["display_mode"] = mode;
+        Layout read = parseKmt(one.dump(4));
+        CHECK(read.at({0, ControlKind::Knob, 0}).otherDisplay.empty() == (std::string(mode) != "something_new"));
+        CHECK(json::parse(writeKmt(read, none))["pages"][0]["knobs"][0]["display_mode"] == mode);
+    }
+    Layout volume = parseKmt(text);
+    volume.at({0, ControlKind::Knob, 0}).display = KnobDisplay::VolumeDb;
+    CHECK(json::parse(writeKmt(volume, none))["pages"][0]["knobs"][0]["display_mode"] == "gm_volume_db");
 
     // Copied pages get new blanks rather than repeating the originals' CCs
     Layout copied = parseKmt(text);

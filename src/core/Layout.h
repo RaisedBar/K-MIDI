@@ -15,7 +15,18 @@ constexpr int kControlsPerRow = 8;
 constexpr int kTemplateChannel = -1;  // a control or zone that uses the template's MIDI channel
 
 enum class ControlKind { Knob, Button };
-enum class KnobDisplay { Integer, Percent };     // .kmt display_mode unipolar_int / unipolar_percent
+// How a knob shows its value: .kmt display_mode, in the order of kKnobDisplays
+enum class KnobDisplay { Integer, Percent, BipolarInteger, BipolarPercent, BipolarPercent50, VolumeDb };
+struct KnobDisplayInfo {
+    KnobDisplay display;
+    const char* kmtName;  // "unipolar_int"
+    const char* label;    // "Whole number", as offered in the Edit control dialog
+};
+// Every display mode, in the order of KnobDisplay
+extern const std::vector<KnobDisplayInfo> kKnobDisplays;
+const KnobDisplayInfo& knobDisplayInfo(KnobDisplay display);
+// The display mode with this .kmt name, or nothing if it isn't one K-MIDI knows
+std::optional<KnobDisplay> knobDisplayFromKmt(const std::string& kmtName);
 // .kmt button behaviours: toggle (each press switches between two values), increment (each press sends the next
 // value), trigger (each press sends one value) and gate (on while held, off when released)
 enum class ButtonMode { Toggle, Increment, Trigger, Gate };
@@ -36,8 +47,8 @@ struct Slot {
     int maximum = 127;              // knob: absolute range; toggle or gate: on value; increment: last value;
                                     // trigger: the value sent
     KnobDisplay display = KnobDisplay::Integer;
-    // A knob's .kmt display_mode when it is one K-MIDI doesn't offer (such as bipolar_int): it is written back
-    // instead of display until display is changed
+    // A knob's .kmt display_mode when it is one K-MIDI doesn't know: it is written back instead of display until
+    // display is changed
     std::string otherDisplay;
     ButtonMode mode = ButtonMode::Toggle;
     int step = 1;                   // increment buttons; negative to step down

@@ -203,8 +203,8 @@ From top to bottom, and in Tab order:
      channel if the control has its own, e.g. "CC 74 (VCF Cutoff Frequency), channel 2"; "Program change";
      "Empty" for an empty control; "Kept from the template" for a control K-MIDI can't edit (see
      [Opening an existing template](#opening-an-existing-template)).
-   - *Settings*: for a knob, its range and "percent" if it shows its value as a percentage, e.g. "0 to 100,
-     percent". For a button, what it does and its colour, e.g. "Toggles 0 and 127, Mint", "Steps 0 to 39 by 1
+   - *Settings*: for a knob, its range and how it shows its value if that isn't as a whole number, e.g. "0 to 100,
+     percent" or "0 to 127, volume in decibels". For a button, what it does and its colour, e.g. "Toggles 0 and 127, Mint", "Steps 0 to 39 by 1
      and wraps, Mint", "Steps down from 127 to 0 by 1 and wraps, Red", "Sends 64, Mint" or "127 while held, 0
      when released, Mint".
 7. **Move left** (Alt+V), **Move right** (Alt+R), **Switch knob/button** (Alt+S), **Edit...** (Alt+D) and
@@ -436,8 +436,17 @@ For a **knob**:
 - **MIDI channel**: *The template's channel* (it follows the MIDI channel field), or a channel from 1 to 16 of the
   control's own.
 - **Lowest value** and **Highest value** (0 to 127): the values it sends at each end of its travel.
-- **Show value as**: *Whole number* or *Percent*. A knob from an opened template that is shown another way, such
-  as `bipolar_int`, also has *As in the template*, which keeps it.
+- **Show value as**: how the keyboard shows the knob's value:
+  - *Whole number*: the value sent, such as 64.
+  - *Percent*: how far the knob is through its range.
+  - *Whole number either side of the middle* and *Percent either side of the middle*: counting from the middle of
+    the range, for settings such as pan or detune.
+  - *Bipolar 50*: a setting used in a few posted templates, named as the kmtHelper template editor names it.
+    What it shows hasn't been worked out yet.
+  - *Volume in decibels*: the value as a General MIDI volume.
+
+  A knob from an opened template that is shown in a way K-MIDI doesn't know also has *As in the template*, which
+  keeps it.
 
 For a **button**:
 
@@ -469,7 +478,8 @@ order, 4-space indents, Windows (CRLF) line endings, and no line ending at the e
 Each page has 8 knobs and 8 buttons:
 
 - A **knob** sends its CC or program change on its channel with an absolute range (its lowest and highest values),
-  and shows its value as a whole number or a percentage.
+  and shows its value in one of the six ways the Edit control dialog offers (`display_mode` `unipolar_int`,
+  `unipolar_percent`, `bipolar_int`, `bipolar_percent`, `bipolar_percent_50` or `gm_volume_db`).
 - A **button** sends its CC or program change, toggling between two values, stepping through a range, sending
   one value (`trigger`) or sending a value while held (`gate`), and has a colour.
 - A program change is written as `"program_change": {"midi_channel": n}`, with the same behaviours as a CC. This

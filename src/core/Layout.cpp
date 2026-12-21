@@ -17,6 +17,27 @@ const std::vector<std::string> kColours = [] {
     return all;
 }();
 
+// The display modes used in templates posted in the Native Instruments forum, named as kmtHelper (a template
+// editor posted there) names them where it isn't plain what they show
+const std::vector<KnobDisplayInfo> kKnobDisplays = {
+    {KnobDisplay::Integer, "unipolar_int", "Whole number"},
+    {KnobDisplay::Percent, "unipolar_percent", "Percent"},
+    {KnobDisplay::BipolarInteger, "bipolar_int", "Whole number either side of the middle"},
+    {KnobDisplay::BipolarPercent, "bipolar_percent", "Percent either side of the middle"},
+    {KnobDisplay::BipolarPercent50, "bipolar_percent_50", "Bipolar 50"},
+    {KnobDisplay::VolumeDb, "gm_volume_db", "Volume in decibels"},
+};
+
+const KnobDisplayInfo& knobDisplayInfo(KnobDisplay display) {
+    return kKnobDisplays[static_cast<size_t>(display)];
+}
+
+std::optional<KnobDisplay> knobDisplayFromKmt(const std::string& kmtName) {
+    for (const KnobDisplayInfo& info : kKnobDisplays)
+        if (kmtName == info.kmtName) return info.display;
+    return std::nullopt;
+}
+
 std::vector<std::string> colourChoices(const std::string& current) {
     std::vector<std::string> choices = kColours;
     if (std::find(choices.begin(), choices.end(), current) == choices.end()) choices.push_back(current);

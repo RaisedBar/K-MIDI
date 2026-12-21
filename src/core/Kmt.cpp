@@ -134,9 +134,7 @@ json assignmentJson(const Slot& slot, int cc, int channel) {
 }
 
 json knobJson(const Slot& slot, int cc, int channel, bool custom) {
-    std::string display = !slot.otherDisplay.empty() ? slot.otherDisplay
-                          : slot.display == KnobDisplay::Percent ? "unipolar_percent"
-                                                                 : "unipolar_int";
+    std::string display = !slot.otherDisplay.empty() ? slot.otherDisplay : knobDisplayInfo(slot.display).kmtName;
     return {{"custom_label", custom},
             {"display_mode", display},
             {"label", slot.label},
@@ -225,8 +223,10 @@ Slot readSlot(const json& control, ControlKind kind, int templateChannel) {
     const json& settings = behaviour[behaviourName];
     if (kind == ControlKind::Knob) {
         std::string display = control.value("display_mode", std::string());
-        slot.display = display == "unipolar_percent" ? KnobDisplay::Percent : KnobDisplay::Integer;
-        if (display != "unipolar_percent" && display != "unipolar_int") slot.otherDisplay = display;
+        if (auto known = knobDisplayFromKmt(display))
+            slot.display = *known;
+        else
+            slot.otherDisplay = display;
         slot.minimum = settings.value("min", 0);
         slot.maximum = settings.value("max", 127);
     } else {
