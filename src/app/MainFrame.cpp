@@ -403,7 +403,7 @@ void MainFrame::openInstrumentFile(const wxString& path) {
 
     int ccs = 0, others = 0, placed = 0;
     for (const Parameter& p : instrument_.parameters) {
-        if (p.kind == ParamKind::Program) continue;
+        if (p.kind == ParamKind::Program || p.kind == ParamKind::Note) continue;
         (canAssign(p) ? ccs : others)++;
         if (layout_.find(p.ref())) ++placed;
     }
@@ -544,6 +544,7 @@ void MainFrame::onPlace(std::optional<ControlKind> kind) {
     std::vector<std::string> refused;
     std::vector<std::string> placedNames;
     wxString placedText;
+    bool refusedNote = false;
     for (const Parameter* p : parameters) {
         if (!canAssign(*p)) {
             refused.push_back(std::string(kindName(p->kind)) + " " + std::to_string(p->number) + " " + p->name);
@@ -572,6 +573,20 @@ void MainFrame::onPlace(std::optional<ControlKind> kind) {
             placedNames.push_back(p->name);
             continue;
         }
+        if (p->kind == ParamKind::Note) {
+            if (kind == ControlKind::Knob) {
+                refusedNote = true;
+                continue;
+            }
+            SlotId id = layout_.assignNext(*p, ControlKind::Button,
+                                           start.kind == ControlKind::Button ? start
+                                                                             : SlotId{start.page, ControlKind::Button, 0});
+            start = id;
+            last = id;
+            placedNames.push_back(p->name);
+            placedText = u8("A button that plays middle C is on " + describe(id) + ". Edit it to choose the note.");
+            continue;
+        }
         ControlKind k = kind.value_or(isToggle(*p) ? ControlKind::Button : ControlKind::Knob);
         SlotId id = layout_.assignNext(*p, k, start.kind == k ? start : SlotId{start.page, k, 0});
         start = id;
@@ -587,8 +602,10 @@ void MainFrame::onPlace(std::optional<ControlKind> kind) {
                      before, from);
         say(placedNames.size() == 1 ? placedText : wxString::Format("Placed %zu parameters.", placedNames.size()));
     }
+    if (refusedNote) say("Only buttons can play notes. Press Enter or Ctrl+Shift+K to place a note on a button.");
     if (!refused.empty()) {
-        wxString text = "Kontrol S MK3 templates can only send CCs and program changes, so these weren't placed:";
+        wxString text = "Kontrol S MK3 templates can only send CCs, program changes and notes, so these weren't "
+                        "placed:";
         for (const std::string& r : refused) text += "\n" + u8(r);
         wxMessageBox(text, "Can't place parameter", wxOK | wxICON_INFORMATION, this);
     }
@@ -642,6 +659,10 @@ void MainFrame::onSwitchKind() {
     kmidi::Layout before = layout_;
     if (!layout_.at(*id).empty() && !layout_.at(*id).editable()) {
         say("K-MIDI can't change this control, which is kept as it was in the template.");
+        return;
+    }
+    if (layout_.at(*id).param && layout_.at(*id).param->kind == ParamKind::Note) {
+        say("Only buttons can play notes, so this button can't become a knob.");
         return;
     }
     auto to = layout_.switchKind(*id, instrument_);
@@ -749,6 +770,16 @@ wxString MainFrame::selectedParameterHelp() const {
                                : wxString::Format(" It is on %zu controls.", places.size());
         return text + "\n";
     }
+    if (p.kind == ParamKind::Note) {
+        wxString text = "Note places a button that plays a note, for instruments that do something when a note is "
+                        "played, such as a drum or a key switch. Enter, Ctrl+P or Ctrl+Shift+K places a button that "
+                        "plays middle C; edit it to choose the note and velocity. Only buttons play notes, and "
+                        "notes can be on as many buttons as you like.";
+        auto places = layout_.findAll(p.ref());
+        text += places.empty() ? wxString(" It isn't placed.")
+                               : wxString::Format(" It is on %zu buttons.", places.size());
+        return text + "\n";
+    }
     wxString text = wxString::Format("%s sends %s", u8(p.name), u8(sendsText(p.ref())));
     if (p.valueNames.empty()) {
         text += ", " + rangeText(p.minimum, p.maximum) + ".";
@@ -760,7 +791,7 @@ wxString MainFrame::selectedParameterHelp() const {
         text += ".";
     }
     if (!canAssign(p))
-        text += " It can't be placed: Kontrol S MK3 templates only send CCs and program changes.";
+        text += " It can't be placed: Kontrol S MK3 templates only send CCs, program changes and notes.";
     else if (layout_.find(p.ref()))
         text += " It is on " + placesText(p.ref()) + ".";
     else
@@ -789,8 +820,8 @@ wxString MainFrame::selectedSlotHelp() const {
 
 void MainFrame::setInstrument(const Instrument& instrument) {
     instrument_ = instrument;
-    // Program change is offered for every instrument, first in the list
-    instrument_.parameters.insert(instrument_.parameters.begin(), programChangeParameter(instrument));
+    // Program change and note are offered for every instrument, first in the list
+    instrument_.parameters.insert(instrument_.parameters.begin(), {programChangeParameter(instrument), noteParameter()});
     paramTable_->setRowCount(static_cast<long>(instrument_.parameters.size()));
     paramTable_->refreshAll();
     if (!instrument_.parameters.empty()) paramTable_->selectRow(0);
@@ -878,7 +909,9 @@ wxString MainFrame::slotParameterText(const Slot& slot) const {
     }
     if (!slot.editable()) return "Kept from the template";
     wxString text = u8(sendsText(*slot.param));
-    if (const Parameter* p = instrument_.find(*slot.param))
+    if (slot.param->kind == ParamKind::Note)
+        text = wxString::Format("Note %s (%d), velocity %d", u8(noteName(slot.pitch)), slot.pitch, slot.velocity);
+    else if (const Parameter* p = instrument_.find(*slot.param))
         if (p->name != slot.label && p->kind != ParamKind::Program) text += u8(" (" + p->name + ")");
     if (slot.channel != kTemplateChannel) text += wxString::Format(", channel %d", slot.channel + 1);
     return text;
@@ -906,6 +939,10 @@ wxString MainFrame::slotSettingsText(SlotId id, const Slot& slot) const {
             display = u8(", shown as " + slot.otherDisplay);
         else if (slot.display != KnobDisplay::Integer)
             display = ", " + wxString(knobDisplayInfo(slot.display).label).Lower();
+        if (slot.knobMode != KnobMode::Absolute)
+            return wxString::Format("Sends changes (%s) by %d", slot.knobMode == KnobMode::Relative ? "relative"
+                                                                                                    : "relative offset",
+                                    slot.step) + display;
         return rangeText(slot.minimum, slot.maximum) + display;
     }
     switch (slot.mode) {

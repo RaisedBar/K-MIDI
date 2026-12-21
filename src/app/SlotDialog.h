@@ -29,10 +29,13 @@ private:
     wxChoice* channel_ = nullptr;
     wxSpinCtrl* minimum_ = nullptr;
     wxSpinCtrl* maximum_ = nullptr;
-    wxChoice* display_ = nullptr;  // knobs
+    wxChoice* display_ = nullptr;    // knobs
+    wxChoice* knobMode_ = nullptr;   // knobs: absolute or relative
+    wxChoice* note_ = nullptr;       // note buttons
+    wxSpinCtrl* velocity_ = nullptr; // note buttons
     wxChoice* mode_ = nullptr;     // buttons
     wxSpinCtrl* value_ = nullptr;  // the value a trigger button sends
-    wxSpinCtrl* step_ = nullptr;
+    wxSpinCtrl* step_ = nullptr;     // increment buttons, or relative knobs
     wxCheckBox* wrap_ = nullptr;
     wxChoice* colour_ = nullptr;
     std::vector<std::string> colourNames_;  // the colour each item of colour_ stands for

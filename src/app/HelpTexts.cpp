@@ -47,16 +47,19 @@ const char* const kParameterGroup =
     "Each parameter goes on the first empty control of that kind starting at the control selected in the template "
     "controls list, adding a page if there are none left. A parameter that is already placed on the template's "
     "channel moves to its new control, so each parameter is on one control at most for each channel. Program change "
-    "can be placed on any number of controls.\n"
-    "Only CCs and program changes can be placed: Kontrol S MK3 templates can't send RPNs or NRPNs, so those are "
-    "listed but can't be placed.";
+    "and note can be placed on any number of controls.\n"
+    "Only CCs, program changes and notes can be placed: Kontrol S MK3 templates can't send RPNs or NRPNs, so those "
+    "are listed but can't be placed.";
 
 const char* const kParameters =
-    "The instrument's parameters: program change first, then CCs, RPNs and NRPNs, each in number order. The columns "
+    "The instrument's parameters: program change and note first, then CCs, RPNs and NRPNs, each in number order. "
+    "The columns "
     "are the name, what it sends (such as CC 74), its range or number of named values, and the controls it is "
     "placed on.\n"
     "- Program change: Enter places a pair of buttons that step down and up through the programs, Ctrl+K a knob "
     "that chooses any program, and Ctrl+Shift+K one button that steps up.\n"
+    "- Note: Enter, Ctrl+P or Ctrl+Shift+K places a button that plays middle C; edit it to choose the note and "
+    "velocity. Only buttons play notes.\n"
     "- Enter, Ctrl+P or a double click places the selected parameters on knobs, or on buttons for switches.\n"
     "- Ctrl+K places them on knobs, and Ctrl+Shift+K on buttons.\n"
     "- Shift and Ctrl with the arrow keys or Space select several parameters, which are placed one after another.";
@@ -152,6 +155,27 @@ const char* const kSlotDisplay =
     "General MIDI volume values are heard. Bipolar 50 is a setting templates posted in the Native Instruments "
     "forum use, named as one of the template editors posted there names it; what it shows isn't known yet. A knob "
     "from an opened template shown in a way K-MIDI doesn't know also has As in the template, which keeps it.";
+
+const char* const kSlotKnobMode =
+    "What turning the knob sends. Send values from the lowest to the highest is the usual way: the knob's travel "
+    "covers the range between the lowest and highest values. The two Send changes choices are for instruments "
+    "with endless knobs, which expect each movement as a change up or down rather than a value, so the sound "
+    "doesn't jump when you first turn the knob. Komplete Kontrol has two such modes, relative and relative offset, "
+    "named as it names them in its files; an instrument's manual should say which way of sending changes it "
+    "expects, and if not, try each. The lowest and highest values aren't used then.";
+
+const char* const kSlotKnobStep =
+    "How much each movement of the knob changes the value, 1 to 127, when the knob sends changes. Templates posted "
+    "in the Native Instruments forum use 1 for most knobs, and 4 or 32 for coarse ones.";
+
+const char* const kSlotNote =
+    "The note the button plays, named as Komplete Kontrol names notes, with middle C (note 60) as C3. Use it for "
+    "instruments that do something when a note is played, such as a drum or a key switch.";
+
+const char* const kSlotVelocity =
+    "How hard the note is played, 1 to 127. The button's other settings (When pressed, and the lowest and highest "
+    "values) are written to the template too, but what they do with a note isn't known: the note buttons posted in "
+    "the Native Instruments forum toggle between 0 and 127, as a new note button does.";
 
 const char* const kSlotStep =
     "How far each press moves through the values: 1 to 127 to go up, or -1 to -127 to go down (a program change "

@@ -16,12 +16,13 @@ const char* kindName(ParamKind kind) {
         case ParamKind::RPN: return "RPN";
         case ParamKind::NRPN: return "NRPN";
         case ParamKind::Program: return "Program change";
+        case ParamKind::Note: return "Note";
     }
     return "";
 }
 
 std::string sendsText(ParamRef ref) {
-    if (ref.kind == ParamKind::Program) return kindName(ref.kind);
+    if (ref.kind == ParamKind::Program || ref.kind == ParamKind::Note) return kindName(ref.kind);
     return std::string(kindName(ref.kind)) + " " + std::to_string(ref.number);
 }
 
@@ -38,6 +39,14 @@ Parameter programChangeParameter(const Instrument& instrument) {
         names[preset.program] = preset.name;
     }
     p.valueNames = names;
+    return p;
+}
+
+Parameter noteParameter() {
+    Parameter p;
+    p.kind = ParamKind::Note;
+    p.number = 0;
+    p.name = "Note";
     return p;
 }
 

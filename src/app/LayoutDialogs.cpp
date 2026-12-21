@@ -120,7 +120,7 @@ KeyboardDialog::KeyboardDialog(wxWindow* parent, const kmidi::Layout& layout)
 
     splitKey_ = addRow(this, grid, "Lowest key of the &upper zone:", new wxChoice(this, wxID_ANY));
     for (int key = 1; key <= 127; ++key)
-        splitKey_->Append(wxString::Format("%s, note %d%s", noteName(key), key, key == 60 ? ", middle C" : ""));
+        splitKey_->Append(wxString::FromUTF8(noteDescription(key)));
     int lowestUpper = split ? zones[0].highestKey + 1 : 60;
     splitKey_->SetSelection(std::clamp(lowestUpper, 1, 127) - 1);
     // A new split sends the upper keys to a second part on the next channel, as the UDO Super Gemini does

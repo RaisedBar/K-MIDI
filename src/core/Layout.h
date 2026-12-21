@@ -30,6 +30,9 @@ std::optional<KnobDisplay> knobDisplayFromKmt(const std::string& kmtName);
 // .kmt button behaviours: toggle (each press switches between two values), increment (each press sends the next
 // value), trigger (each press sends one value) and gate (on while held, off when released)
 enum class ButtonMode { Toggle, Increment, Trigger, Gate };
+// .kmt knob behaviours: absolute (the knob's travel sends values from its lowest to its highest), and relative and
+// relative_offset (turning sends changes, by step, for instruments that expect endless encoders)
+enum class KnobMode { Absolute, Relative, RelativeOffset };
 
 // Colour names known to be valid in .kmt files (seen in templates made by Komplete Kontrol)
 extern const std::vector<std::string> kConfirmedColours;
@@ -51,7 +54,10 @@ struct Slot {
     // display is changed
     std::string otherDisplay;
     ButtonMode mode = ButtonMode::Toggle;
-    int step = 1;                   // increment buttons; negative to step down
+    int step = 1;                   // increment buttons, negative to step down; relative knobs, 1 to 127
+    KnobMode knobMode = KnobMode::Absolute;
+    int pitch = 60;                 // note buttons: the note, 0-127, where 60 is middle C
+    int velocity = 100;             // note buttons: 1-127
     bool wrap = true;               // increment buttons: go back to the first value after the last
     std::string colour = "Mint";    // buttons
     int channel = kTemplateChannel; // 0-15, or the template's channel
@@ -106,13 +112,15 @@ struct KeyZone {
 
 // Note names as Komplete Kontrol shows them, where middle C (60) is C3: "C3", "F#-1"
 std::string noteName(int note);
+// A note for choosing from a list: "C3, note 60, middle C", "D3, note 62"
+std::string noteDescription(int note);
 
 // A slot set up to send a parameter on a knob or button, with its name as the label and its range clamped to 0-127.
 // A button for a parameter with named values steps through them when it has more than two; a program change
-// button steps up through the programs.
+// button steps up through the programs. A note button plays middle C.
 Slot makeSlot(const Parameter& parameter, ControlKind kind);
 
-// Whether a parameter can be sent by a .kmt template: CCs and program changes, not RPNs or NRPNs.
+// Whether a parameter can be sent by a .kmt template: CCs, program changes and notes, not RPNs or NRPNs.
 bool canAssign(const Parameter& parameter);
 
 class Layout {
@@ -139,8 +147,8 @@ public:
     int channelOf(int channel) const { return channel == kTemplateChannel ? midiChannel : channel; }
 
     // Puts the parameter in the slot (replacing what is there), taking it out of any other slot that sends it on the
-    // template's channel. Program changes aren't taken out of other slots, as a template may have several (a button
-    // to step down and another to step up, say).
+    // template's channel. Program changes and notes aren't taken out of other slots, as a template may have several
+    // (a button to step down and another to step up, say).
     void assign(SlotId id, const Parameter& parameter);
     // Puts the parameter in the first empty slot of this kind at or after 'from', adding a page if they're all
     // full, and returns where it went.
@@ -157,7 +165,8 @@ public:
     // Swaps the slot with the same control on the next or previous page, adding a page after the last.
     std::optional<SlotId> moveToPage(SlotId id, int delta);
     // Moves a parameter from a knob to a button or back: to the same position on the page if that is empty, or the
-    // first empty one after it. Returns the new place, or nothing if the slot is empty or can't be edited.
+    // first empty one after it. Returns the new place, or nothing if the slot is empty or can't be edited, or is a
+    // note (only buttons play notes).
     std::optional<SlotId> switchKind(SlotId id, const Instrument& instrument);
 
     void addPage();

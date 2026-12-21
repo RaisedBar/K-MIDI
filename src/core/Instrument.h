@@ -9,10 +9,11 @@
 namespace kmidi {
 
 // Program is a program change: it has no number of its own (the number is always 0), as the value sent is the
-// program. Instrument files don't list it; programChangeParameter() makes one.
-enum class ParamKind { CC, RPN, NRPN, Program };
+// program. Instrument files don't list it; programChangeParameter() makes one. Note is a button that plays a note:
+// its number is always 0 too, as each button has its own note (Slot::pitch); noteParameter() makes one.
+enum class ParamKind { CC, RPN, NRPN, Program, Note };
 
-// "CC", "RPN", "NRPN" or "Program change"
+// "CC", "RPN", "NRPN", "Program change" or "Note"
 const char* kindName(ParamKind kind);
 
 struct ParamRef {
@@ -56,6 +57,8 @@ struct Instrument;
 // The program change "parameter" offered for every instrument: programs 0 to 127, with the presets' names as the
 // names of their program numbers when no two presets share a number (so when there is only one bank).
 Parameter programChangeParameter(const Instrument& instrument);
+// The note "parameter" offered for every instrument, for buttons that play a note
+Parameter noteParameter();
 
 struct Instrument {
     std::string name;

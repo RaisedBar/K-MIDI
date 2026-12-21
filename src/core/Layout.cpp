@@ -70,7 +70,11 @@ std::string describe(SlotId id) {
 }
 
 bool canAssign(const Parameter& parameter) {
-    return parameter.kind == ParamKind::CC || parameter.kind == ParamKind::Program;
+    return parameter.kind == ParamKind::CC || parameter.kind == ParamKind::Program || parameter.kind == ParamKind::Note;
+}
+
+std::string noteDescription(int note) {
+    return noteName(note) + ", note " + std::to_string(note) + (note == 60 ? ", middle C" : "");
 }
 
 std::string noteName(int note) {
@@ -108,6 +112,13 @@ Slot makeSlot(const Parameter& parameter, ControlKind kind) {
     slot.label = trim(parameter.name);
     slot.minimum = std::clamp(parameter.minimum, 0, 127);
     slot.maximum = std::clamp(parameter.maximum, slot.minimum, 127);
+    if (parameter.kind == ParamKind::Note) {
+        // As in the note buttons of templates posted in the Native Instruments forum: toggling 0 and 127
+        slot.label = "Note " + noteName(slot.pitch);
+        slot.minimum = 0;
+        slot.maximum = 127;
+        return slot;
+    }
     if (kind != ControlKind::Button) return slot;
     if (parameter.kind == ParamKind::Program) {
         slot.mode = ButtonMode::Increment;
@@ -159,7 +170,7 @@ void Layout::ensurePages(int count) {
 }
 
 void Layout::takeOut(const Parameter& parameter) {
-    if (parameter.kind == ParamKind::Program) return;
+    if (parameter.kind == ParamKind::Program || parameter.kind == ParamKind::Note) return;
     for (SlotId id : findAll(parameter.ref()))
         if (at(id).channel == kTemplateChannel) clear(id);
 }
@@ -208,7 +219,7 @@ std::optional<SlotId> Layout::moveToPage(SlotId id, int delta) {
 
 std::optional<SlotId> Layout::switchKind(SlotId id, const Instrument& instrument) {
     const Slot& slot = at(id);
-    if (!slot.editable()) return std::nullopt;
+    if (!slot.editable() || slot.param->kind == ParamKind::Note) return std::nullopt;
     ControlKind other = id.kind == ControlKind::Knob ? ControlKind::Button : ControlKind::Knob;
     std::string label = slot.label;
     int channel = slot.channel;

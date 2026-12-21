@@ -406,7 +406,7 @@ static void testChannelsAndZones() {
     // Controls K-MIDI can't edit are kept as they are, even when the template's channel changes
     json withNote = written;
     json note = json::parse(R"({"color": "White", "custom_label": true, "label": "PAGE 1", "mapping": {
-        "assignment": {"note_on": {"midi_channel": 0, "pitch": 60, "velocity": 60}},
+        "assignment": {"pitch_bend": {"midi_channel": 0}},
         "behaviour": {"toggle": {"off": 0, "on": 127}}}})");
     json relative = json::parse(R"({"custom_label": true, "display_mode": "unipolar_int", "label": "Data",
         "mapping": {"assignment": {"cc": {"midi_cc_number": 20, "midi_channel": 4}},
@@ -481,6 +481,45 @@ static void testKeepingTemplates() {
     Layout volume = parseKmt(text);
     volume.at({0, ControlKind::Knob, 0}).display = KnobDisplay::VolumeDb;
     CHECK(json::parse(writeKmt(volume, none))["pages"][0]["knobs"][0]["display_mode"] == "gm_volume_db");
+
+    // Note buttons, as in the Behringer Wave template posted in the forum, are read and written; on a knob a note
+    // is kept as it is
+    json withNotes = doc;
+    json noteButton = json::parse(R"({"color": "White", "custom_label": true, "label": "PAGE 1", "mapping": {
+        "assignment": {"note_on": {"midi_channel": 0, "pitch": 62, "velocity": 60}},
+        "behaviour": {"toggle": {"off": 0, "on": 127}}}})");
+    json noteKnob = noteButton;
+    noteKnob.erase("color");
+    noteKnob["display_mode"] = "unipolar_int";
+    withNotes["pages"][0]["buttons"][0] = noteButton;
+    withNotes["pages"][0]["knobs"][0] = noteKnob;
+    Layout notes = parseKmt(withNotes.dump(4));
+    const Slot& readNote = notes.at({0, ControlKind::Button, 0});
+    CHECK((readNote.param == ParamRef{ParamKind::Note, 0}) && readNote.pitch == 62 && readNote.velocity == 60);
+    CHECK(!notes.at({0, ControlKind::Knob, 0}).editable() && !notes.at({0, ControlKind::Knob, 0}).empty());
+    CHECK(json::parse(writeKmt(notes, none)) == withNotes);
+    CHECK(!notes.switchKind({0, ControlKind::Button, 0}, none));
+    notes.at({0, ControlKind::Button, 0}).pitch = 36;
+    CHECK(json::parse(writeKmt(notes, none))["pages"][0]["buttons"][0]["mapping"]["assignment"]["note_on"]["pitch"] == 36);
+    // A placed note plays middle C, and notes aren't taken off other buttons
+    notes.assign({0, ControlKind::Button, 1}, noteParameter());
+    CHECK(notes.at({0, ControlKind::Button, 1}).label == "Note C3" && notes.at({0, ControlKind::Button, 1}).pitch == 60);
+    CHECK(notes.findAll(ParamRef{ParamKind::Note, 0}).size() == 2);
+    CHECK(noteDescription(60) == "C3, note 60, middle C" && noteDescription(62) == "D3, note 62");
+
+    // Relative knobs, as in templates posted in the forum, are read and written; ones with other settings are kept
+    json withRelative = doc;
+    withRelative["pages"][0]["knobs"][1]["mapping"]["behaviour"] = json::parse(R"({"relative": {"step": 4}})");
+    withRelative["pages"][0]["knobs"][2]["mapping"]["behaviour"] = json::parse(R"({"relative_offset": {"step": 1}})");
+    withRelative["pages"][0]["knobs"][3]["mapping"]["behaviour"] = json::parse(R"({"relative": {}})");
+    Layout relatives = parseKmt(withRelative.dump(4));
+    CHECK(relatives.at({0, ControlKind::Knob, 1}).knobMode == KnobMode::Relative &&
+          relatives.at({0, ControlKind::Knob, 1}).step == 4);
+    CHECK(relatives.at({0, ControlKind::Knob, 2}).knobMode == KnobMode::RelativeOffset);
+    CHECK(!relatives.at({0, ControlKind::Knob, 3}).editable());
+    CHECK(json::parse(writeKmt(relatives, none)) == withRelative);
+    relatives.at({0, ControlKind::Knob, 1}).knobMode = KnobMode::Absolute;
+    CHECK(json::parse(writeKmt(relatives, none))["pages"][0]["knobs"][1]["mapping"]["behaviour"].contains("absolute"));
 
     // Copied pages get new blanks rather than repeating the originals' CCs
     Layout copied = parseKmt(text);

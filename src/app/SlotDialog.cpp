@@ -27,7 +27,8 @@ SlotDialog::SlotDialog(wxWindow* parent, SlotId id, const Slot& slot, const Para
     wxString sends;
     if (slot.param) {
         sends = "Sends " + wxString::FromUTF8(sendsText(*slot.param));
-        bool program = slot.param->kind == ParamKind::Program;
+        // Program change and note have no parameter name of their own to add
+        bool program = slot.param->kind == ParamKind::Program || slot.param->kind == ParamKind::Note;
         if (parameter && !program) sends += wxString::FromUTF8(" (" + parameter->name + ")");
         // A program change's names are the presets, too many to list here
         if (parameter && !program && !parameter->valueNames.empty()) {
@@ -67,6 +68,29 @@ SlotDialog::SlotDialog(wxWindow* parent, SlotId id, const Slot& slot, const Para
     help::set(channel_, "MIDI channel", help::kSlotChannel);
 
     bool knob = id.kind == ControlKind::Knob;
+    if (slot.param && slot.param->kind == ParamKind::Note) {
+        note_ = static_cast<wxChoice*>(
+            addRow("&Note:", [](wxWindow* p) -> wxWindow* { return new wxChoice(p, wxID_ANY); }));
+        for (int n = 0; n <= 127; ++n) note_->Append(wxString::FromUTF8(noteDescription(n)));
+        note_->SetSelection(std::clamp(slot.pitch, 0, 127));
+        help::set(note_, "Note", help::kSlotNote);
+        velocity_ = static_cast<wxSpinCtrl*>(addRow("&Velocity:", [](wxWindow* p) -> wxWindow* {
+            return new wxSpinCtrl(p, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxSP_ARROW_KEYS, 1,
+                                  127, 100);
+        }));
+        velocity_->SetValue(std::clamp(slot.velocity, 1, 127));
+        help::set(velocity_, "Velocity", help::kSlotVelocity);
+    }
+    if (knob) {
+        knobMode_ = static_cast<wxChoice*>(addRow("&When turned:", [](wxWindow* p) -> wxWindow* {
+            // In the order of KnobMode
+            wxString choices[] = {"Send values from the lowest to the highest", "Send changes (relative)",
+                                  "Send changes (relative offset)"};
+            return new wxChoice(p, wxID_ANY, wxDefaultPosition, wxDefaultSize, 3, choices);
+        }));
+        knobMode_->SetSelection(static_cast<int>(slot.knobMode));
+        help::set(knobMode_, "When turned", help::kSlotKnobMode);
+    }
     if (!knob) {
         mode_ = static_cast<wxChoice*>(addRow("&When pressed:", [](wxWindow* p) -> wxWindow* {
             // In the order of ButtonMode
@@ -100,6 +124,13 @@ SlotDialog::SlotDialog(wxWindow* parent, SlotId id, const Slot& slot, const Para
             display_->SetSelection(static_cast<int>(slot.display));
         }
         help::set(display_, "Show value as", help::kSlotDisplay);
+        step_ = static_cast<wxSpinCtrl*>(addRow("S&tep:", [](wxWindow* p) -> wxWindow* {
+            return new wxSpinCtrl(p, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxSP_ARROW_KEYS, 1,
+                                  127, 1);
+        }));
+        step_->SetValue(std::clamp(slot.step, 1, 127));
+        help::set(step_, "Step", help::kSlotKnobStep);
+        knobMode_->Bind(wxEVT_CHOICE, [this](wxCommandEvent&) { updateEnabled(); });
     } else {
         value_ = static_cast<wxSpinCtrl*>(addRow("Value s&ent:", makeSpin));
         value_->SetValue(slot.maximum);
@@ -139,6 +170,12 @@ SlotDialog::SlotDialog(wxWindow* parent, SlotId id, const Slot& slot, const Para
 }
 
 void SlotDialog::updateEnabled() {
+    if (knobMode_) {
+        bool relative = knobMode_->GetSelection() != static_cast<int>(KnobMode::Absolute);
+        step_->Enable(relative);
+        minimum_->Enable(!relative);
+        maximum_->Enable(!relative);
+    }
     if (!mode_) return;
     auto mode = static_cast<ButtonMode>(mode_->GetSelection());
     bool increment = mode == ButtonMode::Increment, trigger = mode == ButtonMode::Trigger;
@@ -152,7 +189,8 @@ void SlotDialog::updateEnabled() {
 bool SlotDialog::TransferDataFromWindow() {
     auto mode = mode_ ? static_cast<ButtonMode>(mode_->GetSelection()) : ButtonMode::Toggle;
     bool trigger = mode_ && mode == ButtonMode::Trigger;
-    if (!trigger && minimum_->GetValue() > maximum_->GetValue()) {
+    bool relative = knobMode_ && knobMode_->GetSelection() != static_cast<int>(KnobMode::Absolute);
+    if (!trigger && !relative && minimum_->GetValue() > maximum_->GetValue()) {
         wxMessageBox("The lowest value must not be above the highest value.", GetTitle(), wxOK | wxICON_WARNING, this);
         minimum_->SetFocus();
         return false;
@@ -171,6 +209,14 @@ bool SlotDialog::TransferDataFromWindow() {
     slot_.channel = channel <= 0 ? kTemplateChannel : channel - 1;
     slot_.minimum = minimum_->GetValue();
     slot_.maximum = maximum_->GetValue();
+    if (knobMode_) {
+        slot_.knobMode = static_cast<KnobMode>(knobMode_->GetSelection());
+        slot_.step = step_->GetValue();
+    }
+    if (note_) {
+        slot_.pitch = note_->GetSelection();
+        slot_.velocity = velocity_->GetValue();
+    }
     if (display_) {
         int display = display_->GetSelection();
         if (display >= 0 && display < static_cast<int>(kKnobDisplays.size())) {

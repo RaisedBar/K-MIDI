@@ -187,8 +187,8 @@ From top to bottom, and in Tab order:
    of its own (see [Editing a control](#editing-a-control)). The wheels, pedals and touch strip are also set to it,
    and so are keyboard zones that use the template's channel.
 3. **Colour** (Alt+O): the template's colour, or *The keyboard's default* to leave it to the keyboard.
-4. **Parameters** list (Alt+P): the instrument's parameters, in this order: *Program change*, then CCs, then RPNs,
-   then NRPNs, each in number order. Its columns are:
+4. **Parameters** list (Alt+P): the instrument's parameters, in this order: *Program change*, *Note*, then CCs, then
+   RPNs, then NRPNs, each in number order. Its columns are:
    - *Parameter*: the name.
    - *Sends*: the message and number, e.g. "CC 74", or "Program change".
    - *Range*: "0 to 127", or "5 values" for a parameter whose values have names.
@@ -424,6 +424,17 @@ Edit them to change the range of programs, or to make a button send one program 
 The help for the row says how many controls it is on. When the instrument's presets are in one bank, their names
 are the names of the program numbers.
 
+### Notes
+
+*Note*, the second row of the parameters list, is for buttons that play a note, for instruments that do
+something when a note is played, such as a drum or a key switch. **Enter**, **Ctrl+P** or **Ctrl+Shift+K** places
+a button labelled "Note C3" that plays middle C at velocity 100; edit it to choose the note and velocity. Notes
+can be on as many buttons as you like, but only on buttons: Ctrl+K says so, and a note button can't be switched to
+a knob.
+
+Only three posted templates' buttons play notes, so how they behave hasn't been worked out: those buttons also
+toggle between 0 and 127, as a new note button does, and what that does with a note isn't known.
+
 ## Editing a control
 
 Edit a control with Enter, Ctrl+E or a double click in the template controls list. At the top, the dialog says
@@ -435,7 +446,14 @@ For a **knob**:
 - **Label**: the text the keyboard shows.
 - **MIDI channel**: *The template's channel* (it follows the MIDI channel field), or a channel from 1 to 16 of the
   control's own.
-- **Lowest value** and **Highest value** (0 to 127): the values it sends at each end of its travel.
+- **When turned**:
+  - *Send values from the lowest to the highest*: the usual way, where the knob's travel covers the range.
+  - *Send changes (relative)* and *Send changes (relative offset)*: for instruments with endless knobs, which
+    expect each movement as a change up or down, so the sound doesn't jump when you first turn the knob.
+    Komplete Kontrol has these two ways of sending changes, named as it names them in its files. An instrument's
+    manual should say which it expects; if not, try each.
+- **Lowest value** and **Highest value** (0 to 127): the values it sends at each end of its travel, when it sends
+  values.
 - **Show value as**: how the keyboard shows the knob's value:
   - *Whole number*: the value sent, such as 64.
   - *Percent*: how far the knob is through its range.
@@ -447,10 +465,14 @@ For a **knob**:
 
   A knob from an opened template that is shown in a way K-MIDI doesn't know also has *As in the template*, which
   keeps it.
+- **Step** (1 to 127): how much each movement changes the value, when the knob sends changes. Posted templates use
+  1 for most knobs, and 4 or 32 for coarse ones.
 
 For a **button**:
 
 - **Label** and **MIDI channel**, as for a knob.
+- **Note** and **Velocity** (1 to 127), for a note button: the note it plays, from "C-2, note 0" to "G8, note 127",
+  with middle C as "C3, note 60, middle C", and how hard it is played.
 - **When pressed**:
   - *Toggle between the lowest and highest values*: each press switches between them.
   - *Step through the values*: each press sends the next value.
@@ -478,9 +500,10 @@ order, 4-space indents, Windows (CRLF) line endings, and no line ending at the e
 Each page has 8 knobs and 8 buttons:
 
 - A **knob** sends its CC or program change on its channel with an absolute range (its lowest and highest values),
-  and shows its value in one of the six ways the Edit control dialog offers (`display_mode` `unipolar_int`,
+  or sends changes (`relative` or `relative_offset`, with a `step`), and shows its value in one of the six ways the Edit control dialog offers (`display_mode` `unipolar_int`,
   `unipolar_percent`, `bipolar_int`, `bipolar_percent`, `bipolar_percent_50` or `gm_volume_db`).
-- A **button** sends its CC or program change, toggling between two values, stepping through a range, sending
+- A **button** sends its CC or program change or plays a note (`"note_on": {"midi_channel", "pitch",
+  "velocity"}`), toggling between two values, stepping through a range, sending
   one value (`trigger`) or sending a value while held (`gate`), and has a colour.
 - A program change is written as `"program_change": {"midi_channel": n}`, with the same behaviours as a CC. This
   was worked out from templates posted in the Native Instruments forum, such as the UDO Super 6 sample.
@@ -521,7 +544,7 @@ rearrange it and save it again.
   the same CC on the same channel, the empty control is given a spare CC instead. Spaces the template leaves
   blank (`null` in the file) are also empty, and are saved blank.
 - Page names, and pages with fewer than 8 knobs or buttons, are kept.
-- Controls K-MIDI can't edit, such as buttons that play a note or knobs with relative behaviours, are kept
+- Controls K-MIDI can't edit, such as a button that sends pitch bend or a knob that plays a note, are kept
   exactly as they are. They show as "Kept from the template" and can be moved or cleared, but not edited or
   switched between knob and button.
 - Whether each label is a custom label is kept, until you edit the label.
@@ -716,13 +739,13 @@ control in the template controls list.
 
 - **Kontrol S MK3 only.** The Kontrol S MK2 stores MIDI templates differently (all in one settings file) and
   isn't supported.
-- **CCs and program changes only.** Kontrol S MK3 templates can't send RPNs or NRPNs (Native Instruments staff
+- **CCs, program changes and notes only.** Kontrol S MK3 templates can't send RPNs or NRPNs (Native Instruments staff
   have said NRPN isn't supported), so those parameters are listed but can't be placed. Bank select isn't sent
   with program changes.
 - **Program changes are untested in Komplete Kontrol.** Their format was worked out from templates other people
   posted, not checked by loading a template K-MIDI wrote.
-- **Notes and relative knobs.** Controls that play notes, and knobs with relative behaviours, are kept from opened
-  templates but can't be made or edited.
+- **Notes and relative knobs are untested.** Few posted templates use them, so what a note button's toggle
+  setting does, and which of the two relative modes an instrument expects, haven't been checked on a keyboard.
 - **Picture.** New templates have no picture. A template opened from a `.kmt` file keeps its picture.
 - **Label length.** The keyboard's displays may shorten long labels. K-MIDI doesn't limit their length,
   so edit any that are too long.
@@ -790,6 +813,7 @@ test files are copied from Asp's tests.
 - program changes: the UDO Super 6 sample's program change, trigger and other controls read and write back
   unchanged; placing program change buttons and knobs; presets-only instruments
 - buttons that step through named values
+- note buttons and relative knobs read, written and placed
 - channels and keyboard zones: copying pages for another channel, placing and switching controls on other
   channels, splitting the keyboard, and controls K-MIDI can't edit being kept as they were
 - the finished templates in `templates/` read and write back byte for byte

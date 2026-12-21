@@ -130,17 +130,24 @@ private:
 
 json assignmentJson(const Slot& slot, int cc, int channel) {
     if (slot.param && slot.param->kind == ParamKind::Program) return programAssignment(channel);
+    if (slot.param && slot.param->kind == ParamKind::Note)
+        return {{"note_on", {{"midi_channel", channel}, {"pitch", std::clamp(slot.pitch, 0, 127)},
+                             {"velocity", std::clamp(slot.velocity, 0, 127)}}}};
     return ccAssignment(cc, channel);
 }
 
 json knobJson(const Slot& slot, int cc, int channel, bool custom) {
     std::string display = !slot.otherDisplay.empty() ? slot.otherDisplay : knobDisplayInfo(slot.display).kmtName;
+    json behaviour;
+    switch (slot.knobMode) {
+        case KnobMode::Relative: behaviour["relative"] = {{"step", slot.step}}; break;
+        case KnobMode::RelativeOffset: behaviour["relative_offset"] = {{"step", slot.step}}; break;
+        case KnobMode::Absolute: behaviour["absolute"] = {{"max", slot.maximum}, {"min", slot.minimum}}; break;
+    }
     return {{"custom_label", custom},
             {"display_mode", display},
             {"label", slot.label},
-            {"mapping",
-             {{"assignment", assignmentJson(slot, cc, channel)},
-              {"behaviour", {{"absolute", {{"max", slot.maximum}, {"min", slot.minimum}}}}}}}};
+            {"mapping", {{"assignment", assignmentJson(slot, cc, channel)}, {"behaviour", behaviour}}}};
 }
 
 json buttonJson(const Slot& slot, int cc, int channel, bool custom) {
@@ -199,15 +206,30 @@ Slot readSlot(const json& control, ControlKind kind, int templateChannel) {
         return kept;
     };
     bool isCc = assignment.contains("cc"), isProgram = assignment.contains("program_change");
-    if (!isCc && !isProgram) return keep();  // a note, say
+    bool isNote = kind == ControlKind::Button && assignment.contains("note_on") && assignment["note_on"].is_object();
+    if (!isCc && !isProgram && !isNote) return keep();  // pitch bend, say, or a note on a knob
     int channel = assignmentChannel(control);
     if (channel > 15 || (isCc && (controlCc(control) < 0 || controlCc(control) > 127)))
         return keep();  // CC 128 on channel 17, which some templates use for a control that sends nothing
+    int pitch = 60, velocity = 100;
+    if (isNote) {
+        const json& note = assignment["note_on"];
+        pitch = note.value("pitch", -1);
+        velocity = note.value("velocity", -1);
+        if (pitch < 0 || pitch > 127 || velocity < 0 || velocity > 127) return keep();
+    }
     std::string behaviourName = behaviour.is_object() && !behaviour.empty() ? behaviour.begin().key() : "";
-    if (kind == ControlKind::Knob ? behaviourName != "absolute"
+    bool relative = behaviourName == "relative" || behaviourName == "relative_offset";
+    if (relative) {
+        // Only CCs have been seen sent relatively, each with a step and nothing else
+        const json& settings = behaviour[behaviourName];
+        int step = settings.is_object() ? settings.value("step", 0) : 0;
+        if (!isCc || settings.size() != 1 || step < 1 || step > 127) return keep();
+    }
+    if (kind == ControlKind::Knob ? behaviourName != "absolute" && !relative
                                   : behaviourName != "toggle" && behaviourName != "increment" &&
                                         behaviourName != "trigger" && behaviourName != "gate")
-        return keep();  // relative, say
+        return keep();  // a behaviour K-MIDI doesn't know
 
     int cc = isCc ? assignment["cc"].value("midi_cc_number", 0) : 0;
     slot.channel = channel < 0 || channel == templateChannel ? kTemplateChannel : channel;
@@ -217,7 +239,11 @@ Slot readSlot(const json& control, ControlKind kind, int templateChannel) {
         return slot;
     }
 
-    slot.param = isCc ? ParamRef{ParamKind::CC, cc} : ParamRef{ParamKind::Program, 0};
+    slot.param = isCc ? ParamRef{ParamKind::CC, cc}
+                 : isNote ? ParamRef{ParamKind::Note, 0}
+                          : ParamRef{ParamKind::Program, 0};
+    slot.pitch = pitch;
+    slot.velocity = velocity;
     slot.label = label;
     slot.customLabel = custom;
     const json& settings = behaviour[behaviourName];
@@ -227,8 +253,13 @@ Slot readSlot(const json& control, ControlKind kind, int templateChannel) {
             slot.display = *known;
         else
             slot.otherDisplay = display;
-        slot.minimum = settings.value("min", 0);
-        slot.maximum = settings.value("max", 127);
+        if (relative) {
+            slot.knobMode = behaviourName == "relative" ? KnobMode::Relative : KnobMode::RelativeOffset;
+            slot.step = settings.value("step", 1);
+        } else {
+            slot.minimum = settings.value("min", 0);
+            slot.maximum = settings.value("max", 127);
+        }
     } else {
         slot.colour = control.value("color", std::string("Mint"));
         if (behaviourName == "increment") {
@@ -326,7 +357,7 @@ std::string writeKmt(const Layout& layout, const Instrument& instrument, std::ve
                     }
                 bool custom = slot.customLabel;
                 int cc = 0;
-                if (slot.param && slot.param->kind != ParamKind::CC && slot.param->kind != ParamKind::Program) {
+                if (slot.param && !canAssign(Parameter{slot.param->kind, slot.param->number})) {
                     if (warnings)
                         warnings->push_back(describe({p, kind, i}) + " (" + slot.label + ") is an " +
                                             kindName(slot.param->kind) +

@@ -75,7 +75,10 @@ records the old path.
 
 - Only CCs and program changes are placed. Kontrol S MK3 templates can't send RPNs or NRPNs, so those are listed
   but not placed. Program change is a pseudo-parameter (ParamKind::Program, number 0) that MainFrame puts first in
-  the parameters list; it can be on any number of controls, unlike CCs.
+  the parameters list; it can be on any number of controls, unlike CCs. Note (ParamKind::Note, number 0, with
+  Slot::pitch and Slot::velocity) is second, works the same way, and goes on buttons only.
+- Relative knobs: Slot::knobMode (Absolute, Relative, RelativeOffset) with Slot::step. Only relative CCs whose
+  behaviour has just a step are read as editable; anything else relative is kept.
 - Each control has a channel: kTemplateChannel (-1) follows the template's channel, or 0-15. Placing a parameter
   moves it only from a slot on the template's channel. The wheels, pedals and touch strip always follow the
   template's channel. Reading a `.kmt`, the template's channel is the one most controls use.
@@ -132,14 +135,16 @@ records the old path.
 - Bank select isn't sent with program changes (forum posts do it with CC 0 and 32 buttons before a program change).
 - The new dialogs (Copy pages for another channel, Keyboard zones) and the Edit control dialog's new fields haven't
   been tried with a screen reader yet.
+- On the keyboard: what a note button's toggle (or other) behaviour does with the note; how relative and
+  relative_offset differ (probably two's complement and offset 64, unconfirmed); what bipolar_percent_50 shows.
 - New templates have no picture.
 - Label length isn't limited. kmtHelper (a web tool posted in the forum thread, zip 36 in the downloads) limits
   control labels to 16 characters and the template name to 1-32; not confirmed with Komplete Kontrol.
 - Features found in the forum survey (2026-12-21) that K-MIDI can't make or edit, with how often the 91
   templates use them:
-  - Knobs: `relative` (259 knobs, step 1 to 32) and `relative_offset` (1). (The display modes `bipolar_int`
-    (413 knobs), `bipolar_percent` (59), `gm_volume_db` (78) and `bipolar_percent_50` (2) are now offered.)
-  - Buttons: `note_on` (3).
+  - (Now offered: knob display modes; `relative` (259 knobs, step 1 to 32, 256 of them in the Cubase template)
+    and `relative_offset` (1); note buttons (3, all in the Behringer Wave template, as page placeholders, with a
+    toggle 0/127 behaviour whose effect on a note isn't known).)
   - Template: picture (`image_data`, a data URL of a 1280 by 212 WebP, PNG or JPEG; 74 templates),
     `hide_template_name` (75), `midi_output_preference` (null for the keyboard's setting, `usb_priority`,
     `din_priority`, `dual`).
