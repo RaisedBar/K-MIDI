@@ -277,7 +277,8 @@ The window's title is the template's name, with "(changed)" after it when there 
    type an extension. Save template as (Ctrl+Shift+S) saves to a new file. Copy or import the file into Komplete
    Kontrol as you would any other MIDI template.
 
-When you close the window with unsaved changes, you are asked whether to save them.
+When you close the window with unsaved changes, you are asked "Save changes to this template?".
+Yes saves, and the window stays open if you cancel the save; No closes without saving.
 
 ## Menus and keyboard shortcuts
 

@@ -486,7 +486,9 @@ bool MainFrame::onSave(bool saveAs) {
 }
 
 void MainFrame::onClose(wxCloseEvent& event) {
-    if (event.CanVeto() && !confirmDiscard()) {
+    if (event.CanVeto() && !history_.atSaved() &&
+        wxMessageBox("Save changes to this template?", "Save changes", wxYES_NO | wxICON_QUESTION, this) == wxYES &&
+        !onSave(false)) {
         event.Veto();
         return;
     }

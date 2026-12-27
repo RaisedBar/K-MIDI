@@ -213,6 +213,10 @@ https://community.native-instruments.com/discussion/34299 (read 2026-12-21 throu
   a control.
 - Code signing: neither the Windows nor the Mac build is signed or notarised yet.
 
+## Closing with unsaved changes (2026-12-27)
+
+The owner's rule for all the editor and librarian projects: one question, "Save changes to ...?", with only Yes and No. Yes saves each thing named, and the program stays open if a save is cancelled or fails; No closes without saving. The code is in the close handler in src/app/MainFrame.cpp. Other questions, such as the one before opening another file, are as they were.
+
 ## F1 help and focus (2026-12-22)
 
 F1 help was not read by JAWS: the dialog focused the web view's outer window before its page had loaded, and the later SetFocus did nothing, so focus never entered the page. The page-loaded handler in src/app/ContextHelp.cpp now passes the focus on, and the web view is named after the help topic. The same fix was confirmed with JAWS in another program. In this app it is still to be checked with a screen reader.
