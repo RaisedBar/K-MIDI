@@ -8,8 +8,8 @@ It can't tell what a screen reader says: only that names, values, focus and mess
 
     python tests/accessibility_test.py --real-keys <K-MIDI.exe> <templates folder>
 
-This checks F1 and Escape in the dialogs instead, which need keys from a real keyboard. It opens windows on the desktop and
-types into them, so it only runs on a build machine (where the environment variable CI is set).
+This checks F1 and Escape in the main window and the dialogs instead, which need keys from a real keyboard. It opens
+windows on the desktop and types into them, so it only runs on a build machine (where the environment variable CI is set).
 """
 import sys
 
@@ -647,6 +647,7 @@ def edit_keys(exe, templates, report):
 
 
 REAL_KEY_GROUPS = {
+    "keys in the main window": main_help,
     "keys in the edit control dialog": edit_keys,
     "keys in MIDI channels": dialog_keys("MIDI channels...", "MIDI channels", "Boss DR-880.kmt"),
     "keys in copy pages": dialog_keys("Copy pages for another channel...", "Copy pages for another channel",
@@ -712,6 +713,12 @@ def main():
     if not os.path.isfile(exe):
         sys.exit("There is no program at %s. Build it first." % exe)
     names = arguments[2:] or list(REAL_KEY_GROUPS if REAL_KEYS else GROUPS)
+    if os.environ.get("CI") and not REAL_KEYS and not arguments[2:]:
+        # On GitHub's Windows computers a web view on a hidden desktop never loads its page, though it does on the
+        # visible one, so these checks are made with --real-keys there
+        names.remove("main window help")
+        print("main window help: not checked here, as help pages don't load on a build machine's hidden desktop. Run this "
+              "again with --real-keys for it.")
     with concurrent.futures.ThreadPoolExecutor(1 if REAL_KEYS else 3) as pool:  # there is only one real keyboard
         reports = list(pool.map(lambda n: run_group(n, exe, templates), names))
     for report in reports:

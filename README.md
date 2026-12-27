@@ -1217,7 +1217,7 @@ minute:
 python tests/accessibility_test.py build\windows-vs2022\Release\K-MIDI.exe templates
 ```
 
-With `--real-keys` it checks F1 and Escape in the dialogs instead. That types into windows on the desktop, so it only runs
+With `--real-keys` it checks F1 and Escape in the main window and the dialogs instead. That types into windows on the desktop, so it only runs
 on a build machine: GitHub Actions does it on every push. Neither can tell how a screen reader reads all this: see
 testing.md.
 
