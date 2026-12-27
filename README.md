@@ -1158,7 +1158,8 @@ src/app/             the wxWidgets program
   Announce_generic.cpp    other platforms: does nothing
 tests/               tests (Tests.cpp for the template logic, DialogTests.cpp for the dialogs) and their instrument files
 tools/               record-switches.py, which records the CC values a synth's switches send (Windows, Python 3)
-docs/                release notes, a screen reader checklist, and drafts of announcements
+testing.md           the tests a person still has to do, with software and with instruments, and their results
+docs/                release notes and drafts of announcements
 installer/           the Windows installer and portable zip (Inno Setup script, make-installer.ps1), and the
                      Mac app (make-mac-portable.sh)
 triplets/            vcpkg settings for the Mac libraries: static, for macOS 11 and later

@@ -30,7 +30,10 @@ the keyboard, and status changes are spoken.
   each file.
 - Tests: `tests/Tests.cpp`, with data in `tests/data`, and `tests/DialogTests.cpp` (Windows only), which makes dialogs
   without showing them.
-- `docs/`: release notes for 0.2.0, a screen reader and Komplete Kontrol checklist, and announcement drafts.
+- `docs/`: release notes for 0.2.0 and announcement drafts.
+- `testing.md`: every test still to be done by a person (screen reader, Mac, Komplete Kontrol, keyboard, and each
+  instrument), with a Result line for each. Keep it up to date: record results there, and add a test there whenever
+  something is made that can't be checked here. It replaced docs/checklist.md on 2026-12-27.
 - Templates posted in the NI forum's template sharing thread (https://community.native-instruments.com/discussion/34278):
   on the main computer, the 67 zips (91 `.kmt` files) are in `C:\Users\tim\Downloads\kmt` (zips in `zips`,
   templates in `extracted`), downloaded on 2026-12-21. They aren't in the repository because they are other
@@ -176,58 +179,33 @@ https://community.native-instruments.com/discussion/34299 (read 2026-12-21 throu
 
 ## Still to do
 
+- Do the tests in `testing.md`. The user doesn't have the synths to hand for now (2026-12-27). No template written by
+  K-MIDI has been loaded into Komplete Kontrol yet, so KK-1 there comes first.
 - Telling people about K-MIDI (the user asked, 2026-12-21): investigate posting a link to K-MIDI in the Native
   Instruments forum (perhaps the template sharing thread, https://community.native-instruments.com/discussion/34278),
   and send a link to the Komplete Kontrol email list.
 - The user has a Roland JX-03 and SE-02 (confirmed 2026-12-27). Their templates were made that day, JX-03 from Asp's
   definition and SE-02 from `templates/Roland SE-02.toml`. The CC values of their switches aren't documented anywhere
   found (Roland's charts, midi.guide, editors), so those switches are knobs from 0 to 127. To find them, the user
-  runs `tools/record-switches.py` with each synth (docs/checklist.md, part 3), which saves a `switches-*.txt` file in the
+  runs `tools/record-switches.py` with each synth (testing.md, JX-1 and SE-1), which saves a `switches-*.txt` file in the
   current folder; then make those knobs buttons. The script is tested with simulated MIDI only, not yet with a synth. The CC list in the JX-03 guide
   in `X:\manuals\roland\JX03` is the JU-06's by mistake: don't use it. se02-mcp's notes give the SE-02's stored switch
   values (0, 1, 2), which may not be its CC values.
 - Asp's Boutique definitions assume switches divide 0-127 into steps. The JP-08's list shows it uses small numbers
   (0, 1, 2) instead, so Asp's JP-08 definition is wrong there, and its others may be.
-- Test the Eventide Blackhole template (tap tempo's value, whether Active and Freeze follow the buttons) and the JP-08
-  template (switch values, chorus, dual) on the hardware.
 - Release 0.2.0: push, get the Mac zip from GitHub Actions, then follow README.md, "Publishing a release", with
   docs/release-notes-0.2.0.md.
-- Test the Prophet '08 templates (whether its bipolar CCs are centred at 64; in MultiMode, that CCs on channel 2
-  reach voices 5-8) and the DR-880 template (pad notes,
-  the bass/drum split, kit bank button) on the hardware.
-
-- Test the Moog Taurus 3 template on the hardware (switch bands, preset buttons, 7-bit knobs).
-- Test the Hydrasynth Deluxe templates on the hardware: Param TX/RX = CC, MIDITxRx = Separate with Lower on 2
-  and Upper on 3, and the split template's notes reaching each part.
-- Test the 3rd Wave templates on the hardware: CCs on each part's channel in multitimbral mode; whether the part,
-  LFO and envelope 3/4 buttons select like the panel's (sent as presses, 127 then 0); whether on/off buttons set
-  their state from the value (they toggle 127/0).
-- Test the Moog Voyager template on the hardware: that 7-bit CCs (MSB only) move the knobs' parameters, which
-  value of CC 80 (oscillator 3 frequency) is Lo, the pedal bus destinations, and the preset buttons.
-- Test the UDO Super Gemini templates on the hardware. The user says the Super Gemini's lower part uses channel 1
-  and the upper part channel 2 (the manual says the base channel is the upper layer), and asked for this to be
-  tested. Also check that dual mode layers both sounds from notes on channel 1, that CCs on channel 2 edit the
-  upper layer, that Perf - and Perf + step through performances, and whether the performance settings respond on
-  channel 1.
 - Program changes in Komplete Kontrol: the format (`"program_change": {"midi_channel": n}` with the same behaviours
   as a CC) comes from templates posted in the NI forum's template sharing thread
-  (https://community.native-instruments.com/discussion/34278); 39 of the 91 downloaded templates use it on buttons and 31 on knobs. No template
-  written by K-MIDI has been loaded into Komplete Kontrol yet. The thread
+  (https://community.native-instruments.com/discussion/34278); 39 of the 91 downloaded templates use it on buttons and 31 on knobs. The thread
   https://community.native-instruments.com/discussion/37781 has the forum's advice on step-down buttons.
-- The new dialogs (MIDI channels, Copy pages for another channel, Keyboard zones, Wheels, touch strip and pedals, Picture and
-  MIDI output) and the Edit
-  control dialog's new fields haven't been tried with a screen reader yet. In the controllers dialog, check that
-  the Tip CC number and Tip MIDI channel names are read after their labels change for a switch pedal.
 - Label length isn't limited. kmtHelper (a web tool posted in the forum thread, zip 36 in the downloads) limits
   control labels to 16 characters and the template name to 1-32; not confirmed with Komplete Kontrol.
 - Every feature found in the forum survey (2026-12-21, 91 templates) can now be made and edited: knob display modes,
   relative knobs, note buttons, the keyboard's default colour and Black, keyboard zones with their settings, the
-  wheels, touch strip and pedals, the picture, hiding the name, and the MIDI output. Still unknown, to check on
-  the keyboard: how usb_priority and din_priority behave when both connections are in use. Some Chase Bliss templates use CC 128 on channel 17
+  wheels, touch strip and pedals, the picture, hiding the name, and the MIDI output. Some Chase Bliss templates use CC 128 on channel 17
   on purpose, apparently for controls that send nothing; K-MIDI keeps them.
 - The Mac version builds and passes its tests in GitHub Actions but hasn't been tried on a Mac or with VoiceOver.
-  Check that VoiceOver reads list rows, field names and announcements, and that Option+Left and Option+Right move
-  a control.
 - Code signing: neither the Windows nor the Mac build is signed or notarised yet.
 
 ## Closing with unsaved changes (2026-12-27)
@@ -236,4 +214,4 @@ The owner's rule for all the editor and librarian projects: one question, "Save 
 
 ## F1 help and focus (2026-12-22)
 
-F1 help was not read by JAWS: the dialog focused the web view's outer window before its page had loaded, and the later SetFocus did nothing, so focus never entered the page. The page-loaded handler in src/app/ContextHelp.cpp now passes the focus on, and the web view is named after the help topic. The same fix was confirmed with JAWS in another program. In this app it is still to be checked with a screen reader.
+F1 help was not read by JAWS: the dialog focused the web view's outer window before its page had loaded, and the later SetFocus did nothing, so focus never entered the page. The page-loaded handler in src/app/ContextHelp.cpp now passes the focus on, and the web view is named after the help topic. The same fix was confirmed with JAWS in another program. In this app it is still to be checked (testing.md, WIN-5).
