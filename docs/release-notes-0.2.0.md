@@ -1,8 +1,8 @@
 K-MIDI makes MIDI templates (`.kmt`) for Native Instruments Kontrol S MK3 keyboards from instrument definitions, with full screen reader and keyboard support.
 
-## Installing
+## Getting K-MIDI
 
-Download **K-MIDI-0.2.0-setup.exe** below and run it (64-bit Windows 10 or 11). To use K-MIDI without installing it, download **K-MIDI-0.2.0-portable.zip**, unzip it anywhere and run `K-MIDI.exe` from the `K-MIDI-0.2.0` folder.
+K-MIDI is now portable only: there is no installer. On 64-bit Windows 10 or 11, download **K-MIDI-0.2.0-portable.zip** below, unzip it anywhere and run `K-MIDI.exe` from the `K-MIDI-0.2.0` folder. If you installed version 0.1.0, you can remove it from Settings > Apps.
 
 K-MIDI isn't code-signed yet, so Windows SmartScreen may say it doesn't recognise it. Choose **More info**, then **Run anyway**.
 

@@ -22,6 +22,8 @@ the keyboard, and status changes are spoken.
 
 - Repository: https://github.com/RaisedBar/K-MIDI (public, RaisedBar organisation; checked 2026-12-27).
 - Releases: https://github.com/RaisedBar/K-MIDI/releases
+- Windows builds: GitHub Actions, `.github/workflows/windows.yml`, on every push; the zip is the artifact
+  `K-MIDI-windows`.
 - Mac builds: GitHub Actions, `.github/workflows/mac.yml`, runs on every push to any branch. The zip is under
   Artifacts on the run's page, or `gh run download --name K-MIDI-mac`.
 - Code layout: `src/core` holds the template logic with no user interface (loaders, Layout, Kmt reading and writing,
@@ -77,10 +79,15 @@ To check a whole folder of instrument files (for example an Asp checkout):
 
 macOS uses the `macos-xcode` presets the same way (`macos-release`, `macos-tests`).
 
-Windows installer and portable zip: install Inno Setup 6, then run `.\installer\make-installer.ps1` in PowerShell.
-Output goes to `build/windows-vs2022/installer`.
+Windows portable zip: run `.\packaging\make-windows-portable.ps1` in PowerShell. Output goes to
+`build/windows-vs2022/portable`.
 
-Mac universal app: `installer/make-mac-portable.sh` on a Mac, or let GitHub Actions run it.
+Accessibility checks of the running program: `python tests/accessibility_test.py build\windows-vs2022\Release\K-MIDI.exe
+templates` (needs comtypes; add group names to run only some). Run them after changing any window or dialog. They use
+hidden desktops, so they don't disturb the user's screen reader: never test by showing windows on the user's desktop. Keys
+posted there don't reach wxEVT_CHAR_HOOK, so F1 and Escape in dialogs are checked by hand.
+
+Mac universal app: `packaging/make-mac-portable.sh` on a Mac, or let GitHub Actions run it.
 
 The version number is in `project(... VERSION ...)` in CMakeLists.txt and in vcpkg.json; change both before a
 release (the About box takes it from CMake). 0.2.0 is prepared but not released. Version 0.1.0 was released on 2026-11-17 (tag v0.1.0). README.md, section "Publishing a release", gives the steps.
@@ -151,12 +158,17 @@ records the old path.
   and VoiceOver can't read it. The CMake option `KMIDI_TABLE_USE_DATAVIEW=ON` tries the Mac list code on Windows.
 - F1 help follows 3wx (src/app/ContextHelp.*): each control is registered with help::set, groups of controls
   laid out by a sizer with help::setGroup, and the texts are in HelpTexts.cpp (keep them in step with README.md).
-  The web view is Edge WebView2 on Windows (WebView2Loader.dll is copied next to the program and installed with
-  it) and WebKit on macOS. Without WebView2 the help is shown in a read-only text box.
+  The web view is Edge WebView2 on Windows (WebView2Loader.dll is copied next to the program) and WebKit on macOS. Without WebView2 the help is shown in a read-only text box.
 - Spoken messages use UI Automation notifications on Windows and VoiceOver announcements on macOS.
-- The program keeps no settings and writes nothing to the registry, so the portable zip is fully portable.
+- The program keeps no settings and writes nothing to the registry, so the portable zip is fully portable. The help's web
+  view keeps a cache, which ContextHelp.cpp puts in `%TEMP%\K-MIDI help` (before 2026-12-27, `%LOCALAPPDATA%\K-MIDI`).
 - Mac libraries are linked statically through the vcpkg triplets in `triplets/`, for macOS 11 and later.
-- The installer adds K-MIDI to "Open with" for its file types but doesn't make it the default program.
+- Portable versions only, on every platform: no installer (the user's decision, 2026-12-27). The Inno Setup installer that
+  0.1.0 had was removed.
+- Names for screen readers: in a dialog, put a field's label before it with MoveBeforeInTabOrder on the label (addRow in
+  LayoutDialogs.cpp). Moving the field after the label leaves a wxSpinCtrl's text field behind, which is then read with the
+  name of the label before. a11y::setName also names that text field. wxTextCtrl leaves one-line read-only fields out of the
+  tab order on Windows: ReadOnlyField puts them back.
 
 ## Native Instruments' template guide
 
@@ -214,4 +226,4 @@ The owner's rule for all the editor and librarian projects: one question, "Save 
 
 ## F1 help and focus (2026-12-22)
 
-F1 help was not read by JAWS: the dialog focused the web view's outer window before its page had loaded, and the later SetFocus did nothing, so focus never entered the page. The page-loaded handler in src/app/ContextHelp.cpp now passes the focus on, and the web view is named after the help topic. The same fix was confirmed with JAWS in another program. In this app it is still to be checked (testing.md, WIN-5).
+F1 help was not read by JAWS: the dialog focused the web view's outer window before its page had loaded, and the later SetFocus did nothing, so focus never entered the page. The page-loaded handler in src/app/ContextHelp.cpp now passes the focus on, and the web view is named after the help topic. The same fix was confirmed with JAWS in another program. In this app it is still to be checked (testing.md, WIN-3).

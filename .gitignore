@@ -3,3 +3,4 @@ build/
 vcpkg_installed/
 *.user
 CMakeUserPresets.json
+__pycache__/

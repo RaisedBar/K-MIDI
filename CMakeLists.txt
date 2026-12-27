@@ -132,9 +132,9 @@ endif()
 
 set_property(DIRECTORY PROPERTY VS_STARTUP_PROJECT KMidi)
 
-# ---- Windows installer ----------------------------------------------------------------
+# ---- Portable Windows version ---------------------------------------------------------
 # `cmake --install` puts K-MIDI.exe in one folder with the DLLs it uses (from vcpkg) and the Visual C++ runtime,
-# and installer/make-installer.ps1 turns that folder into a setup program with Inno Setup.
+# and packaging/make-windows-portable.ps1 zips that folder.
 if(WIN32)
     install(TARGETS KMidi
         RUNTIME_DEPENDENCIES
@@ -149,6 +149,4 @@ if(WIN32)
     set(CMAKE_INSTALL_SYSTEM_RUNTIME_DESTINATION .)
     set(CMAKE_INSTALL_UCRT_LIBRARIES OFF)
     include(InstallRequiredSystemLibraries)
-
-    configure_file(installer/K-MIDI.iss.in ${CMAKE_BINARY_DIR}/K-MIDI.iss @ONLY)
 endif()

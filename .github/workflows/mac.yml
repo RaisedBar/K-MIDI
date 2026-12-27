@@ -1,4 +1,4 @@
-# Builds and tests the Mac version and makes the portable K-MIDI-<version>-mac.zip (installer/make-mac-portable.sh).
+# Builds and tests the Mac version and makes the portable K-MIDI-<version>-mac.zip (packaging/make-mac-portable.sh).
 # The zip is kept as a download on each run's page under Artifacts.
 name: Mac build
 
@@ -32,7 +32,7 @@ jobs:
           restore-keys: vcpkg-macos-
 
       - name: Build, test and package
-        run: installer/make-mac-portable.sh
+        run: packaging/make-mac-portable.sh
 
       - uses: actions/upload-artifact@v4
         with:

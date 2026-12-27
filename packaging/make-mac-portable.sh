@@ -2,7 +2,7 @@
 # Builds the portable Mac version: build/macos/K-MIDI-<version>-mac.zip, holding K-MIDI.app.
 #
 # Run it on a Mac with Xcode, CMake and vcpkg (VCPKG_ROOT set), from any folder:
-#   installer/make-mac-portable.sh
+#   packaging/make-mac-portable.sh
 #
 # It builds Release for Apple Silicon and for Intel (presets macos-arm64 and macos-x64), runs the tests,
 # joins the two programs into one universal K-MIDI.app with lipo, signs it ad hoc and zips it.

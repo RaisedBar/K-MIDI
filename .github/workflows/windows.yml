@@ -1,0 +1,51 @@
+# Builds and tests the Windows version and makes the portable K-MIDI-<version>-portable.zip
+# (packaging/make-windows-portable.ps1). The zip is kept as a download on each run's page under Artifacts.
+name: Windows build
+
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 120
+    env:
+      VCPKG_ROOT: ${{ github.workspace }}\vcpkg
+      VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}\vcpkg-cache
+    steps:
+      - uses: actions/checkout@v4
+
+      # vcpkg needs its full history to find the builtin-baseline commit in vcpkg.json
+      - name: Get vcpkg
+        run: |
+          git clone https://github.com/microsoft/vcpkg "$env:VCPKG_ROOT"
+          & "$env:VCPKG_ROOT\bootstrap-vcpkg.bat" -disableMetrics
+          New-Item -ItemType Directory -Force "$env:VCPKG_DEFAULT_BINARY_CACHE" | Out-Null
+
+      # Keeps the libraries vcpkg builds (wxWidgets takes a while) between runs
+      - name: Cache vcpkg packages
+        uses: actions/cache@v4
+        with:
+          path: vcpkg-cache
+          key: vcpkg-windows-${{ hashFiles('vcpkg.json') }}
+          restore-keys: vcpkg-windows-
+
+      - name: Build, test and package
+        run: .\packaging\make-windows-portable.ps1
+
+      # Checks the zip itself, unzipped somewhere else, as a user would have it
+      - name: Check accessibility
+        run: |
+          python -m pip install comtypes
+          Expand-Archive build\windows-vs2022\portable\K-MIDI-*-portable.zip "$env:RUNNER_TEMP\unzipped"
+          $exe = (Get-ChildItem "$env:RUNNER_TEMP\unzipped" -Recurse -Filter K-MIDI.exe).FullName
+          python tests\accessibility_test.py $exe templates
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: K-MIDI-windows
+          path: build/windows-vs2022/portable/K-MIDI-*-portable.zip
+          if-no-files-found: error

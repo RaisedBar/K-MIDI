@@ -11,6 +11,7 @@
 #include <wx/menu.h>
 #include <wx/spinctrl.h>
 
+#include "ContextHelp.h"
 #include "Kmt.h"
 #include "LayoutDialogs.h"
 #include "MainFrame.h"
@@ -64,6 +65,35 @@ static void testNoteNames() {
     CHECK(note->GetString(60) == "C3, note 60, middle C");
     CHECK(static_cast<wxDialog&>(dialog).TransferDataFromWindow());
     CHECK(dialog.slot() == slot);
+}
+
+// Every control Tab can reach has help of its own for F1
+static void checkHelp(wxDialog& dialog) {
+    int controls = 0;
+    for (wxWindow* child : dialog.GetChildren()) {
+        if (!child->AcceptsFocusFromKeyboard()) continue;
+        ++controls;
+        const wxString text = help::compose(child);
+        const bool good = !text.Contains("No help is available") && text.length() > 200;
+        CHECK(good);
+        if (!good) std::printf("  in %s: %s\n", dialog.GetTitle().utf8_string().c_str(), text.utf8_string().c_str());
+    }
+    CHECK(controls > 2);
+}
+
+static void testDialogHelp() {
+    Layout layout;
+    ChannelsDialog channels(nullptr, layout);
+    CopyPagesDialog copy(nullptr, 3, 0);
+    KeyboardDialog keyboard(nullptr, layout);
+    ControllersDialog controllers(nullptr, readControllers(layout), 0);
+    TemplateOptionsDialog options(nullptr, readOptions(layout));
+    SlotDialog note(nullptr, {0, ControlKind::Button, 0}, makeSlot(noteParameter(), ControlKind::Button), nullptr, 0, {});
+    Parameter cutoff;
+    cutoff.number = 74;
+    SlotDialog knob(nullptr, {0, ControlKind::Knob, 0}, makeSlot(cutoff, ControlKind::Knob), nullptr, 0, {});
+    for (wxDialog* dialog : std::initializer_list<wxDialog*>{&channels, &copy, &keyboard, &controllers, &options, &note, &knob})
+        checkHelp(*dialog);
 }
 
 // Every list in a window, in the order they were made
@@ -130,6 +160,7 @@ int main(int argc, char** argv) {
     }
     testControllersUnchanged();
     testNoteNames();
+    testDialogHelp();
     testMainWindow();
     std::printf("%d checks, %d failures\n", g_checks, g_failures);
     return g_failures ? 1 : 0;

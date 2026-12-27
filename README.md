@@ -44,19 +44,16 @@ parameters list offers *Program change* first (see [Program change](#program-cha
 
 ## Installing
 
-On 64-bit Windows 10 or 11, download `K-MIDI-<version>-setup.exe` from the
-[releases page](https://github.com/RaisedBar/K-MIDI/releases) and run it. It installs for all users, or, if you
-choose so or don't have administrator rights, just for you. It adds K-MIDI to the Start menu and to the "Open with"
-list for `.kmt`, `.ins`, `.toml` and `.reabank` files, without making it the default program for any of them.
-Remove it from Settings > Apps.
+K-MIDI is portable: there is nothing to install. On 64-bit Windows 10 or 11, download
+`K-MIDI-<version>-portable.zip` from the [releases page](https://github.com/RaisedBar/K-MIDI/releases), unzip it
+anywhere (a USB drive, for example) and run `K-MIDI.exe` from the `K-MIDI-<version>` folder. K-MIDI keeps no settings
+and writes nothing to the registry, so to remove it, delete the folder. The F1 help uses Microsoft Edge's web view, which
+keeps a cache in a folder called `K-MIDI help` among Windows' temporary files; you can delete that at any time.
 
-To use K-MIDI without installing it, download `K-MIDI-<version>-portable.zip` instead, unzip it anywhere (a USB
-drive, for example) and run `K-MIDI.exe` from the `K-MIDI-<version>` folder. K-MIDI keeps no settings and writes
-nothing to the registry, so to remove it, delete the folder. The portable version isn't added to the Start menu or
-the "Open with" list.
+Version 0.1.0 also had an installer. If you used it, remove that version from Settings > Apps.
 
-K-MIDI isn't code-signed yet, so Windows SmartScreen may say it doesn't recognise the installer or the program.
-Choose More info, then Run anyway.
+K-MIDI isn't code-signed yet, so Windows SmartScreen may say it doesn't recognise the program. Choose More info, then
+Run anyway.
 
 ### On a Mac
 
@@ -100,28 +97,28 @@ ctest --preset macos-tests
 That builds for the Mac's own processor. The macOS version hasn't been tried with VoiceOver yet: see
 [Using K-MIDI on a Mac](#using-k-midi-on-a-mac).
 
-### Making the Windows installer and portable zip
+### Making the Windows portable zip
 
-The installer is made with [Inno Setup 6](https://jrsoftware.org/isinfo.php) (`winget install JRSoftware.InnoSetup`).
-In PowerShell, from the project folder:
+In PowerShell:
 
 ```
-.\installer\make-installer.ps1
+.\packaging\make-windows-portable.ps1
 ```
 
-This configures, builds Release, runs the tests, collects `K-MIDI.exe` with the DLLs it uses and the Visual C++
-runtime in `build/windows-vs2022/stage` (`cmake --install`), and makes
-`build/windows-vs2022/installer/K-MIDI-<version>-setup.exe` and, from the same files,
-`build/windows-vs2022/installer/K-MIDI-<version>-portable.zip`. The version comes from `project(... VERSION ...)` in
-`CMakeLists.txt`; change it there (and in `vcpkg.json`) before making a new release. The installer script is
-`installer/K-MIDI.iss.in`, which CMake fills in when it configures.
+It builds Release, runs the tests, collects `K-MIDI.exe`, the DLLs it uses and the Visual C++ runtime in a
+`K-MIDI-<version>` folder (`cmake --install`), and zips that folder as
+`build/windows-vs2022/portable/K-MIDI-<version>-portable.zip`. The version comes from `project(... VERSION ...)` in
+`CMakeLists.txt`; change it there (and in `vcpkg.json`) before making a new release.
+
+GitHub Actions also makes the zip on every push (`.github/workflows/windows.yml`), and runs the accessibility checks on
+it (see [Tests](#tests)). It is under Artifacts on the run's page.
 
 ### Making the Mac app
 
 On a Mac with Xcode, CMake and vcpkg, from the project folder:
 
 ```
-installer/make-mac-portable.sh
+packaging/make-mac-portable.sh
 ```
 
 This builds Release twice, for Apple Silicon and for Intel (presets `macos-arm64` and `macos-x64`, which use the
@@ -139,12 +136,12 @@ gh run download --name K-MIDI-mac
 
 ### Publishing a release
 
-Tag the release and attach the Windows installer, the Windows portable zip and the Mac zip:
+Tag the release and attach the Windows and Mac portable zips:
 
 ```
 git tag v0.1.0
 git push origin v0.1.0
-gh release create v0.1.0 build\windows-vs2022\installer\K-MIDI-0.1.0-setup.exe build\windows-vs2022\installer\K-MIDI-0.1.0-portable.zip K-MIDI-0.1.0-mac.zip --title "K-MIDI 0.1.0" --notes "..."
+gh release create v0.1.0 build\windows-vs2022\portable\K-MIDI-0.1.0-portable.zip K-MIDI-0.1.0-mac.zip --title "K-MIDI 0.1.0" --notes "..."
 ```
 
 Pushing the tag also runs the Mac build. When it finishes, download `K-MIDI-0.1.0-mac.zip` from it as above
@@ -1156,14 +1153,14 @@ src/app/             the wxWidgets program
   Accessibility_msw.cpp   Windows: accessible names (MSAA dynamic annotation)
   Announce_mac.mm    macOS: VoiceOver announcements and accessible names
   Announce_generic.cpp    other platforms: does nothing
-tests/               tests (Tests.cpp for the template logic, DialogTests.cpp for the dialogs) and their instrument files
+tests/               tests (Tests.cpp for the template logic, DialogTests.cpp for the dialogs, accessibility_test.py for
+                     the running program) and their instrument files
 tools/               record-switches.py, which records the CC values a synth's switches send (Windows, Python 3)
 testing.md           the tests a person still has to do, with software and with instruments, and their results
 docs/                release notes and drafts of announcements
-installer/           the Windows installer and portable zip (Inno Setup script, make-installer.ps1), and the
-                     Mac app (make-mac-portable.sh)
+packaging/           scripts that make the portable versions: make-windows-portable.ps1 and make-mac-portable.sh
 triplets/            vcpkg settings for the Mac libraries: static, for macOS 11 and later
-.github/workflows/   the Mac build on GitHub Actions
+.github/workflows/   the Windows and Mac builds on GitHub Actions
 samples/kmt/         templates made by Komplete Kontrol, which the .kmt format was worked out from
 templates/           finished templates made with K-MIDI (see Finished templates)
 ```
@@ -1178,13 +1175,15 @@ test files are copied from Asp's tests.
 ## Tests
 
 `ctest --preset windows-tests` runs two programs. `KMidiDialogTests` (Windows only) makes dialogs without showing them,
-and checks that looking through the wheels and pedals changes nothing, and that the instrument's note names are shown.
+and checks that looking through the wheels and pedals changes nothing, that the instrument's note names are shown, and
+that every control in a dialog has F1 help.
 `KMidiTests` checks:
 
 - reading `.ins` files: lists from other files, `BasedOn`, lists based on each other, bank select methods, and
   built-in patch lists
 - reading `.toml` files: ranges, value names and value lists, presets, and virtual instruments found in a library
   folder, including an unknown macro
+- which folders are searched for the instrument a virtual instrument is based on
 - reading `.reabank` files
 - the automatic layout, and moving, switching and placing controls
 - undo and redo: restoring the layout and selection, joining typed changes into one, and knowing when the
@@ -1206,6 +1205,18 @@ and checks that looking through the wheels and pedals changes nothing, and that 
 - the finished templates in `templates/` read and write back byte for byte
 - templates other people made: blank and "CC n" controls, page names, short rows, the keyboard's default colour,
   and wheels and pedals on channels of their own are written back as they were
+
+`tests/accessibility_test.py` runs the real program and checks what a screen reader is given (Windows only; it needs
+Python and `python -m pip install comtypes`). It checks that every control has a name and is reached with Tab, that F1 help
+opens with the focus in it and goes back when closed, what is announced when placing, undoing and redoing, and the question
+asked on closing. It uses hidden desktops, so it doesn't disturb the screen, the focus or a screen reader, and takes under a
+minute:
+
+```
+python tests/accessibility_test.py build\windows-vs2022\Release\K-MIDI.exe templates
+```
+
+It can't tell how a screen reader reads all this, and can't press Escape or F1 in the dialogs: see testing.md.
 
 `KMidiTests --templates "C:\path\to\folder"` opens every `.kmt` in a folder and its subfolders, writes each
 back, and lists the settings that writing changes: the first five for each file, or all of them with `--all`

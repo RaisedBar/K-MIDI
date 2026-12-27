@@ -32,7 +32,9 @@ Control* addRow(wxWindow* parent, wxFlexGridSizer* grid, const wxString& text, C
     auto* label = new wxStaticText(parent, wxID_ANY, text);
     if (labelOut) *labelOut = label;
     grid->Add(label, 0, wxALIGN_CENTER_VERTICAL);
-    control->MoveAfterInTabOrder(label);
+    // The control already exists, so the label is moved before it. (Moving the control after the label would leave a
+    // number field's text field behind, and screen readers would call it by the label before.)
+    label->MoveBeforeInTabOrder(control);
     grid->Add(control, 1, wxEXPAND);
     wxString name = wxStripMenuCodes(text);
     if (name.EndsWith(":")) name.RemoveLast();
@@ -358,13 +360,25 @@ bool KeyboardDialog::TransferDataFromWindow() { return save(shown_); }
 
 // ---- Picture and MIDI output --------------------------------------------------------------------
 
+namespace {
+
+// A read-only text field that Tab reaches, so its text can be read. wxTextCtrl leaves those of one line out of the tab
+// order on Windows.
+class ReadOnlyField : public wxTextCtrl {
+public:
+    ReadOnlyField(wxWindow* parent, const wxSize& size)
+        : wxTextCtrl(parent, wxID_ANY, wxEmptyString, wxDefaultPosition, size, wxTE_READONLY) {}
+    bool AcceptsFocusFromKeyboard() const override { return AcceptsFocus(); }
+};
+
+}  // namespace
+
 TemplateOptionsDialog::TemplateOptionsDialog(wxWindow* parent, const TemplateOptions& options)
     : wxDialog(parent, wxID_ANY, "Picture and MIDI output"), options_(options) {
     auto* top = new wxBoxSizer(wxVERTICAL);
     auto* grid = new wxFlexGridSizer(2, 6, 10);
     grid->AddGrowableCol(1);
-    picture_ = addRow(this, grid, "Pict&ure:",
-                      new wxTextCtrl(this, wxID_ANY, wxEmptyString, wxDefaultPosition, wxSize(300, -1), wxTE_READONLY));
+    picture_ = addRow<wxTextCtrl>(this, grid, "Pict&ure:", new ReadOnlyField(this, wxSize(300, -1)));
     grid->AddSpacer(0);
     auto* buttons = new wxBoxSizer(wxHORIZONTAL);
     auto* choose = new wxButton(this, wxID_ANY, "Choose &picture...");

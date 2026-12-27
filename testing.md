@@ -14,7 +14,7 @@ What each part needs:
 - Part 4, Komplete Kontrol and keyboard tests (KK): Komplete Kontrol and a Kontrol S MK3 keyboard.
 - Part 5, instrument tests: the instrument each section names, and the keyboard with its template loaded.
 
-If you can only do a few, start with KK-1, as everything in part 5 depends on it, then WIN-1 to WIN-7, then the JX-03 and
+If you can only do a few, start with KK-1, as everything in part 5 depends on it, then WIN-1 to WIN-5, then the JX-03 and
 SE-02 switch recordings, JX-1 and SE-1.
 
 ## Part 1: Automated tests
@@ -27,10 +27,10 @@ is `build\windows-vs2022\Release\KMidiTests.exe`.
 
   Result: passed on 2026-12-27.
 
-- AUTO-2. Make the installer, which also runs the Release tests: `.\installer\make-installer.ps1` in PowerShell. Expect
-  a setup program and a portable zip in `build/windows-vs2022/installer`.
+- AUTO-2. Make the portable zip, which also runs the Release tests: `.\packaging\make-windows-portable.ps1` in
+  PowerShell. Expect `build/windows-vs2022/portable/K-MIDI-0.2.0-portable.zip`.
 
-  Result: passed on 2026-12-27, before the JX-03 and SE-02 templates and the switch recorder were added.
+  Result: passed on 2026-12-27.
 
 - AUTO-3. Read and write back the 91 templates from the forum:
   `KMidiTests --templates "C:\Users\tim\Downloads\kmt\extracted"`. Expect 0 changed and 0 failed.
@@ -43,94 +43,98 @@ is `build\windows-vs2022\Release\KMidiTests.exe`.
 
 - AUTO-5. Push the branch and check that the Mac build on GitHub Actions passes and makes K-MIDI-0.2.0-mac.zip.
 
-  Result: not tested. Version 0.2.0 hasn't been pushed.
+  Result: not tested. On 2026-12-27 GitHub had no Mac free, so the build never started.
+
+- AUTO-6. Check the running program's accessibility:
+  `python tests/accessibility_test.py build\windows-vs2022\Release\K-MIDI.exe templates`. Expect 0 failed.
+
+  Result: passed on 2026-12-27, 330 checks. It first found number fields with the wrong names in three dialogs, and a
+  Picture box that Tab skipped; both are fixed.
+
+- AUTO-7. Check that the Windows build on GitHub Actions passes and makes K-MIDI-0.2.0-portable.zip.
+
+  Result: not tested.
 
 ## Part 2: Windows and screen reader tests
 
 Note which screen reader and version you used.
 
-### Installing
+AUTO-6 has already checked names, tab order, focus and messages. These tests are for what your screen reader says.
 
-- WIN-1. Run K-MIDI-0.2.0-setup.exe. The installer's pages should be read, K-MIDI should start from the Start menu, and
-  Help > About should say version 0.2.0.
+### Starting
 
-  Result: not tested.
-
-- WIN-2. In File Explorer, use "Open with" on a `.kmt` file. K-MIDI should be offered, and should open the file.
+- WIN-1. Unzip K-MIDI-0.2.0-portable.zip into a new folder and run K-MIDI.exe from it. It should start, and Help > About
+  should say version 0.2.0.
 
   Result: not tested.
 
-- WIN-3. Unzip K-MIDI-0.2.0-portable.zip into a new folder and run K-MIDI.exe from it. It should start, and F1 help
-  should work.
-
-  Result: not tested.
-
-- WIN-4. Remove K-MIDI from Settings > Apps. The program and its Start menu items should be gone.
+- WIN-2. Do the same on another computer that has never had K-MIDI or Visual Studio, if you have one. It should start, and
+  F1 help should work.
 
   Result: not tested.
 
 ### Help
 
-- WIN-5. Press F1 in the parameters list. The help should be read, and the arrow keys should move through it in browse
+- WIN-3. Press F1 in the parameters list. The help should be read, and the arrow keys should move through it in browse
   mode. Escape should return to the list. This was a fault with JAWS, so check it with JAWS.
 
   Result: not tested.
 
-- WIN-6. Press F1 on other fields and in the Edit control dialog. Each should describe the control you were on.
+- WIN-4. Press F1 on other fields and in the Edit control dialog. Each should describe the control you were on.
 
   Result: not tested.
 
-- WIN-7. Press Shift+F1. The list of keyboard shortcuts should be read, and Escape should close it.
+- WIN-5. Press Shift+F1. The list of keyboard shortcuts should be read, and Escape should close it.
 
   Result: not tested.
 
 ### Main window
 
-- WIN-8. Open an instrument with Ctrl+O, such as Asp's Boss DR880. You should hear how many named notes it has.
+- WIN-6. Open an instrument with Ctrl+O, such as Asp's Boss DR880. You should hear how many named notes it has.
 
   Result: not tested.
 
-- WIN-9. Press End in the parameters list. The last row should be a named note. Press Enter: you should hear where it
+- WIN-7. Press End in the parameters list. The last row should be a named note. Press Enter: you should hear where it
   went.
 
   Result: not tested.
 
-- WIN-10. Find Bank select near the top of the list, in an instrument whose file has numbered banks such as
+- WIN-8. Find Bank select near the top of the list, in an instrument whose file has numbered banks such as
   `templates/Roland SE-02.toml`, and press Enter. You should hear that the bank changes at the next program change.
 
   Result: not tested.
 
-- WIN-11. On Program change, press Enter. You should hear that a pair of buttons, Program - and Program +, was placed.
+- WIN-9. On Program change, press Enter. You should hear that a pair of buttons, Program - and Program +, was placed.
 
   Result: not tested.
 
-- WIN-12. In the template controls list, move a control with Alt+Left, Alt+Right, Alt+Page Up and Alt+Page Down. You
+- WIN-10. In the template controls list, move a control with Alt+Left, Alt+Right, Alt+Page Up and Alt+Page Down. You
   should hear where it went each time, and the focus should stay on it.
 
   Result: not tested.
 
-- WIN-13. Press Ctrl+Z and Ctrl+Y. You should hear what was undone and redone.
+- WIN-11. Press Ctrl+Z and Ctrl+Y. You should hear what was undone and redone.
 
   Result: not tested.
 
-- WIN-14. Change something and close the window. You should be asked "Save changes to this template?", with only Yes and
+- WIN-12. Change something and close the window. You should be asked "Save changes to this template?", with only Yes and
   No. Yes, then cancelling the save, should keep the program open. No should close it without saving.
 
   Result: not tested.
 
 ### Edit control dialog
 
-- WIN-15. Press Enter on a note button. Each field should be read with its name, and the Note field should include the
+- WIN-13. Press Enter on a note button. Each field should be read with its name, and the Note field should include the
   drum's or pad's name if the instrument names its notes.
 
   Result: not tested.
 
-- WIN-16. Press Enter on a knob and choose Send changes (relative). The Step field should become available, and the
+- WIN-14. Press Enter on a knob and choose Send changes (relative). The Step field should become available, and the
   lowest and highest values unavailable. Every item of Show value as should be read.
 
   Result: not tested.
 
-- WIN-17. Press Enter on a button and go through the choices of When pressed. The fields that apply should become
+- WIN-15. Press Enter on a button and go through the choices of When pressed. The fields that apply should become
   available, and the others not.
 
   Result: not tested.
@@ -139,31 +143,31 @@ Note which screen reader and version you used.
 
 In each, every field should be read with its name and value, F1 should describe it, OK should save the changes, and Ctrl+Z should undo them.
 
-- WIN-18. MIDI channels (Ctrl+Shift+H). Each list's label should say what sends on that channel. Moving two channels
+- WIN-16. MIDI channels (Ctrl+Shift+H). Each list's label should say what sends on that channel. Moving two channels
   onto one should ask first.
 
   Result: not tested.
 
-- WIN-19. Copy pages for another channel. You should hear what was added.
+- WIN-17. Copy pages for another channel. You should hear what was added.
 
   Result: not tested.
 
-- WIN-20. Keyboard zones. Press Split this zone: you should hear the two new zones. Join with the next zone should put
+- WIN-18. Keyboard zones. Press Split this zone: you should hear the two new zones. Join with the next zone should put
   them back.
 
   Result: not tested.
 
-- WIN-21. Wheels, touch strip and pedals. Choose the sustain pedal, which is a switch: the fields should now be called
+- WIN-19. Wheels, touch strip and pedals. Choose the sustain pedal, which is a switch: the fields should now be called
   Tip CC number and Tip MIDI channel. Choose the modulation wheel: they should be CC number and MIDI channel again.
 
   Result: not tested.
 
-- WIN-22. Wheels, touch strip and pedals. Move through every controller without changing anything and press OK. The
+- WIN-20. Wheels, touch strip and pedals. Move through every controller without changing anything and press OK. The
   pitch wheel's range should still be 0 to 16383.
 
   Result: not tested.
 
-- WIN-23. Picture and MIDI output. Choose a picture: its type and size should be read. Remove it, and try each choice of
+- WIN-21. Picture and MIDI output. Choose a picture: its type and size should be read. Remove it, and try each choice of
   Send MIDI from.
 
   Result: not tested.

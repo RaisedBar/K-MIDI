@@ -109,6 +109,19 @@ static void testToml() {
     }
 }
 
+// A folder whose name only starts the same as another's is searched too; a folder inside another isn't searched twice
+static void testLibraryFolders() {
+    namespace fs = std::filesystem;
+    const fs::path base = fs::temp_directory_path() / "k-midi-library-test";
+    fs::remove_all(base);
+    const fs::path library = base / "data" / "instruments";
+    fs::create_directories(library / "Maker");
+    fs::create_directories(base / "data" / "instruments 2");
+    CHECK(librarySearchDirs((library / "Maker" / "x.toml").string()).size() == 1);
+    CHECK(librarySearchDirs((base / "data" / "instruments 2" / "x.toml").string()).size() == 2);
+    fs::remove_all(base);
+}
+
 static void testReabank() {
     Instrument bank = loadReabank(kData + "/Test.reabank");
     CHECK(bank.name == "Test" && bank.parameters.empty());
@@ -1004,7 +1017,8 @@ int main(int argc, char** argv) {
         const char* name;
         void (*run)();
     };
-    for (const Test& test : {Test{"ins", testIns}, Test{"toml", testToml}, Test{"reabank", testReabank},
+    for (const Test& test : {Test{"ins", testIns}, Test{"toml", testToml}, Test{"library folders", testLibraryFolders},
+                             Test{"reabank", testReabank},
                              Test{"layout", testLayout}, Test{"history", testHistory}, Test{"kmt", testKmt},
                              Test{"program change", testProgramChange}, Test{"stepping", testStepping},
                              Test{"channels and zones", testChannelsAndZones}, Test{"templates", testTemplates},
