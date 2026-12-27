@@ -77,6 +77,12 @@ std::string noteDescription(int note) {
     return noteName(note) + ", note " + std::to_string(note) + (note == 60 ? ", middle C" : "");
 }
 
+std::string parameterSendsText(const Parameter& parameter) {
+    if (parameter.kind == ParamKind::Note && parameter.pitch >= 0)
+        return "Note " + noteName(parameter.pitch) + " (" + std::to_string(parameter.pitch) + ")";
+    return sendsText(parameter.ref());
+}
+
 std::string noteName(int note) {
     static const char* const names[] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
     note = std::clamp(note, 0, 127);
@@ -104,6 +110,21 @@ int stepThroughBands(const Parameter& parameter) {
     return 0;
 }
 
+// The distance between a parameter's named values if it is the same between each, or 0 if it isn't or there is only one
+int evenStep(const Parameter& parameter) {
+    int step = 0, previous = 0;
+    bool first = true;
+    for (const auto& [value, name] : parameter.valueNames) {
+        if (!first) {
+            if (step && value - previous != step) return 0;
+            step = value - previous;
+        }
+        previous = value;
+        first = false;
+    }
+    return step;
+}
+
 }  // namespace
 
 Slot makeSlot(const Parameter& parameter, ControlKind kind) {
@@ -117,9 +138,29 @@ Slot makeSlot(const Parameter& parameter, ControlKind kind) {
         slot.label = "Note " + noteName(slot.pitch);
         slot.minimum = 0;
         slot.maximum = 127;
+        if (parameter.pitch >= 0) {
+            slot.pitch = std::clamp(parameter.pitch, 0, 127);
+            slot.label = trim(parameter.name);
+            slot.mode = ButtonMode::Gate;  // like the pad or key it stands for
+        }
         return slot;
     }
     if (kind != ControlKind::Button) return slot;
+    if (parameter.exactValues && !parameter.valueNames.empty()) {
+        int step = evenStep(parameter);
+        slot.minimum = std::clamp(parameter.valueNames.begin()->first, 0, 127);
+        if (step > 0) {
+            slot.mode = ButtonMode::Increment;
+            slot.step = step;
+            slot.maximum = std::clamp(parameter.valueNames.rbegin()->first, slot.minimum, 127);
+        } else {
+            slot.mode = ButtonMode::Trigger;
+            slot.maximum = slot.minimum;
+            slot.minimum = 0;
+            slot.label = parameter.valueNames.begin()->second;
+        }
+        return slot;
+    }
     if (parameter.kind == ParamKind::Program) {
         slot.mode = ButtonMode::Increment;
         return slot;
@@ -165,12 +206,20 @@ std::vector<SlotId> Layout::findAll(ParamRef ref) const {
     return result;
 }
 
+std::vector<SlotId> Layout::placesOf(const Parameter& parameter) const {
+    std::vector<SlotId> places = findAll(parameter.ref());
+    if (parameter.kind == ParamKind::Note && parameter.pitch >= 0)
+        std::erase_if(places, [&](SlotId id) { return at(id).pitch != parameter.pitch; });
+    return places;
+}
+
 void Layout::ensurePages(int count) {
     while (static_cast<int>(pages.size()) < count) pages.emplace_back();
 }
 
 void Layout::takeOut(const Parameter& parameter) {
-    if (parameter.kind == ParamKind::Program || parameter.kind == ParamKind::Note) return;
+    if (parameter.kind == ParamKind::Program || parameter.kind == ParamKind::Note || parameter.exactValues)
+        return;
     for (SlotId id : findAll(parameter.ref()))
         if (at(id).channel == kTemplateChannel) clear(id);
 }
@@ -342,6 +391,12 @@ Layout autoLayout(const Instrument& instrument) {
         layout.assignProgramButtons(program, nextButton);
         layout.at(layout.assignNext(program, ControlKind::Knob, nextKnob)).label = "Program";
     }
+    return layout;
+}
+
+Layout layOutAgain(const Layout& current, const Instrument& instrument) {
+    Layout layout = current;
+    layout.pages = autoLayout(instrument).pages;
     return layout;
 }
 

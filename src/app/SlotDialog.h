@@ -15,8 +15,9 @@ class wxStaticText;
 class SlotDialog : public wxDialog {
 public:
     // parameter may be null (a template opened without its instrument). templateChannel is 0-15.
+    // noteNames are the instrument's names for its notes, if it has any.
     SlotDialog(wxWindow* parent, kmidi::SlotId id, const kmidi::Slot& slot, const kmidi::Parameter* parameter,
-               int templateChannel);
+               int templateChannel, const std::map<int, std::string>& noteNames);
     kmidi::Slot slot() const;
 
 private:

@@ -21,6 +21,11 @@ presets = { 0 = "Warm Pad", 1 = "Bright Lead" }
 82 = { name = "Sync", range = [0, 1], values = { 0 = "free", 1 = "synced" } }
 90 = "Reserved"
 
+[notes]
+36 = "Bass Drum"
+38 = " Snare "
+200 = "Not a note"
+
 [nrpns]
 1000 = { name = "Filter Envelope", range = [0, 164] }
 

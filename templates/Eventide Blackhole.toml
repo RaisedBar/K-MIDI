@@ -1,0 +1,24 @@
+# Eventide Blackhole pedal, written from the MIDI Messages section of the Blackhole Quick Reference Guide (firmware 1.0).
+# Primary parameters are those printed on the knobs; the secondary ones are the knobs' second functions.
+# Program changes 1-127 load presets 1-127. In the pedal's save mode a program change saves to that preset instead.
+# The guide says CC 14 and 15 are on at 64 and above. It gives no value for CC 9 (tap tempo).
+
+[instrument]
+name = "Eventide Blackhole"
+
+[controllers]
+4 = "Expression Pedal"
+9 = "Tap Tempo"
+14 = { name = "Active/Bypass", values = { 0 = "bypass", 64 = "active" } }
+15 = { name = "Freeze", values = { 0 = "off", 64 = "on" } }
+20 = "Mix"
+21 = "Gravity"
+22 = "Feedback"
+23 = "Size"
+24 = "Lo"
+25 = "Hi"
+27 = "Delay"
+28 = "Q"
+29 = "Depth"
+30 = "Rate"
+31 = "Output Level"

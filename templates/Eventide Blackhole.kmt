@@ -1,0 +1,746 @@
+{
+    "color": "Purple",
+    "hide_template_name": false,
+    "keyboard_assignments": [
+        {
+            "color": "Purple",
+            "disable": false,
+            "midi_channel": 0,
+            "priority": "plugin",
+            "semitones_transpose": 0,
+            "upper_key": 127,
+            "velocity_curve": null
+        }
+    ],
+    "pages": [
+        {
+            "buttons": [
+                {
+                    "color": "Green",
+                    "custom_label": true,
+                    "label": "Active",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 14,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Cyan",
+                    "custom_label": true,
+                    "label": "Freeze",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 15,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Orange",
+                    "custom_label": true,
+                    "label": "Tap Tempo",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 9,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "trigger": {
+                                "value": 127
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": false,
+                    "label": "CC 16",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 16,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": false,
+                    "label": "CC 17",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 17,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": false,
+                    "label": "CC 18",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 18,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "White",
+                    "custom_label": true,
+                    "label": "Preset -",
+                    "mapping": {
+                        "assignment": {
+                            "program_change": {
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 127,
+                                "min": 1,
+                                "step": -1,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "White",
+                    "custom_label": true,
+                    "label": "Preset +",
+                    "mapping": {
+                        "assignment": {
+                            "program_change": {
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 127,
+                                "min": 1,
+                                "step": 1,
+                                "wrap": true
+                            }
+                        }
+                    }
+                }
+            ],
+            "knobs": [
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "Mix",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 20,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "Gravity",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 21,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "Feedback",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 22,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "Size",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 23,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "bipolar_int",
+                    "label": "Lo",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 24,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "bipolar_int",
+                    "label": "Hi",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 25,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "bipolar_int",
+                    "label": "Out Level",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 31,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "Preset",
+                    "mapping": {
+                        "assignment": {
+                            "program_change": {
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 1
+                            }
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "buttons": [
+                {
+                    "color": "Mint",
+                    "custom_label": false,
+                    "label": "CC 19",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 19,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": false,
+                    "label": "CC 26",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 26,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": false,
+                    "label": "CC 102",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 102,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": false,
+                    "label": "CC 103",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 103,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": false,
+                    "label": "CC 104",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 104,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "Mint",
+                    "custom_label": false,
+                    "label": "CC 106",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 106,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "toggle": {
+                                "off": 0,
+                                "on": 127
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "White",
+                    "custom_label": true,
+                    "label": "Preset -",
+                    "mapping": {
+                        "assignment": {
+                            "program_change": {
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 127,
+                                "min": 1,
+                                "step": -1,
+                                "wrap": true
+                            }
+                        }
+                    }
+                },
+                {
+                    "color": "White",
+                    "custom_label": true,
+                    "label": "Preset +",
+                    "mapping": {
+                        "assignment": {
+                            "program_change": {
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "increment": {
+                                "max": 127,
+                                "min": 1,
+                                "step": 1,
+                                "wrap": true
+                            }
+                        }
+                    }
+                }
+            ],
+            "knobs": [
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "Delay",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 27,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "Q",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 28,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "Depth",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 29,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "Rate",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 30,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": true,
+                    "display_mode": "unipolar_int",
+                    "label": "Exp Pedal",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 4,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": false,
+                    "display_mode": "unipolar_int",
+                    "label": "CC 105",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 105,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": false,
+                    "display_mode": "unipolar_int",
+                    "label": "CC 107",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 107,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                },
+                {
+                    "custom_label": false,
+                    "display_mode": "unipolar_int",
+                    "label": "CC 108",
+                    "mapping": {
+                        "assignment": {
+                            "cc": {
+                                "midi_cc_number": 108,
+                                "midi_channel": 0
+                            }
+                        },
+                        "behaviour": {
+                            "absolute": {
+                                "max": 127,
+                                "min": 0
+                            }
+                        }
+                    }
+                }
+            ]
+        }
+    ],
+    "pedal_assignments": {
+        "PedalAssign1": null,
+        "PedalAssign2": null,
+        "PedalExpression": {
+            "pedal_continuous_configuration": {
+                "configuration": {
+                    "invert": false,
+                    "swap_tip_ring": false
+                },
+                "mapping": {
+                    "assignment": {
+                        "cc": {
+                            "midi_cc_number": 11,
+                            "midi_channel": 0
+                        }
+                    },
+                    "behaviour": {
+                        "range": {
+                            "max": 127,
+                            "min": 0
+                        }
+                    }
+                }
+            }
+        },
+        "PedalSustain": {
+            "pedal_switch_configuration": {
+                "configuration": {
+                    "invert": false
+                },
+                "mapping_ring": {
+                    "assignment": {
+                        "cc": {
+                            "midi_cc_number": 65,
+                            "midi_channel": 0
+                        }
+                    },
+                    "behaviour": {
+                        "gate": {
+                            "off": 0,
+                            "on": 127
+                        }
+                    }
+                },
+                "mapping_tip": {
+                    "assignment": {
+                        "cc": {
+                            "midi_cc_number": 64,
+                            "midi_channel": 0
+                        }
+                    },
+                    "behaviour": {
+                        "gate": {
+                            "off": 0,
+                            "on": 127
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "template_name": "Blackhole",
+    "touchstrip_assignments": {
+        "TouchStrip": {
+            "assignment": {
+                "cc": {
+                    "midi_cc_number": 5,
+                    "midi_channel": 0
+                }
+            },
+            "behaviour": {
+                "range": {
+                    "max": 127,
+                    "min": 0
+                }
+            }
+        }
+    },
+    "wheel_assignments": {
+        "Modulation": {
+            "assignment": {
+                "cc": {
+                    "midi_cc_number": 1,
+                    "midi_channel": 0
+                }
+            },
+            "behaviour": {
+                "range": {
+                    "max": 127,
+                    "min": 0
+                }
+            }
+        },
+        "Pitchbend": {
+            "assignment": {
+                "pitch_bend": {
+                    "midi_channel": 0
+                }
+            },
+            "behaviour": {
+                "range": {
+                    "max": 16383,
+                    "min": 0
+                }
+            }
+        }
+    }
+}

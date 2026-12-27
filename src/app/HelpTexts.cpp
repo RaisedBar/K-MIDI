@@ -48,20 +48,24 @@ const char* const kParameterGroup =
     "The parameters list and its two buttons place the instrument's parameters on the template's controls.\n"
     "Each parameter goes on the first empty control of that kind starting at the control selected in the template "
     "controls list, adding a page if there are none left. A parameter that is already placed on the template's "
-    "channel moves to its new control, so each parameter is on one control at most for each channel. Program change "
-    "and note can be placed on any number of controls.\n"
+    "channel moves to its new control, so each parameter is on one control at most for each channel. Program change, "
+    "bank select and notes can be placed on any number of controls.\n"
     "Only CCs, program changes and notes can be placed: Kontrol S MK3 templates can't send RPNs or NRPNs, so those "
     "are listed but can't be placed.";
 
 const char* const kParameters =
-    "The instrument's parameters: program change and note first, then CCs, RPNs and NRPNs, each in number order. "
+    "The instrument's parameters: program change, note and any bank select first, then CCs, RPNs and NRPNs, each in "
+    "number order, then any notes the instrument names, such as a drum machine's sounds. "
     "The columns "
     "are the name, what it sends (such as CC 74), its range or number of named values, and the controls it is "
     "placed on.\n"
     "- Program change: Enter places a pair of buttons that step down and up through the programs, Ctrl+K a knob "
     "that chooses any program, and Ctrl+Shift+K one button that steps up.\n"
     "- Note: Enter, Ctrl+P or Ctrl+Shift+K places a button that plays middle C; edit it to choose the note and "
-    "velocity. Only buttons play notes.\n"
+    "velocity. Only buttons play notes. A note the instrument names has its own row, and its button plays that note "
+    "while held.\n"
+    "- Bank select: listed when the instrument has numbered banks. Enter places a button that steps through them; the "
+    "bank changes at the next program change.\n"
     "- Enter, Ctrl+P or a double click places the selected parameters on knobs, or on buttons for switches.\n"
     "- Ctrl+K places them on knobs, and Ctrl+Shift+K on buttons.\n"
     "- Shift and Ctrl with the arrow keys or Space select several parameters, which are placed one after another.";

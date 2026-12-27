@@ -7,7 +7,7 @@
 
 cmake_minimum_required(VERSION 3.21)
 
-project(KMidi VERSION 0.1.0 LANGUAGES CXX)
+project(KMidi VERSION 0.2.0 LANGUAGES CXX)
 if(APPLE)
     enable_language(OBJCXX)
 endif()
@@ -86,6 +86,7 @@ add_executable(KMidi WIN32 MACOSX_BUNDLE ${APP_SOURCES})
 target_link_libraries(KMidi PRIVATE KMidiCore wx::core wx::base wx::webview)
 # The program is called K-MIDI (K-MIDI.exe, K-MIDI.app); the target is KMidi, as CMake target names are simplest without a hyphen
 set_target_properties(KMidi PROPERTIES OUTPUT_NAME "K-MIDI")
+target_compile_definitions(KMidi PRIVATE KMIDI_VERSION="${PROJECT_VERSION}")
 target_compile_options(KMidi PRIVATE $<$<COMPILE_LANGUAGE:CXX>:${KMIDI_WARNINGS}>)
 if(KMIDI_TABLE_USE_DATAVIEW)
     target_compile_definitions(KMidi PRIVATE KMIDI_TABLE_USE_DATAVIEW)
@@ -110,6 +111,23 @@ elseif(APPLE)
         MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
         XCODE_ATTRIBUTE_CODE_SIGN_IDENTITY "-"   # ad-hoc signing for local builds
     )
+endif()
+
+# Tests of the main window and dialogs, made but never shown. Windows only, as they need a desktop session to make windows in.
+if(WIN32)
+    set(DIALOG_TEST_SOURCES ${APP_SOURCES})
+    # Announce_generic does nothing, so running the tests doesn't make a screen reader speak
+    list(REMOVE_ITEM DIALOG_TEST_SOURCES src/app/App.cpp src/app/Announce_msw.cpp src/app/Accessibility_msw.cpp)
+    list(APPEND DIALOG_TEST_SOURCES src/app/Announce_generic.cpp)
+    add_executable(KMidiDialogTests tests/DialogTests.cpp ${DIALOG_TEST_SOURCES})
+    target_include_directories(KMidiDialogTests PRIVATE src/app)
+    target_compile_definitions(KMidiDialogTests PRIVATE KMIDI_VERSION="${PROJECT_VERSION}"
+        KMIDI_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/tests/data")
+    target_link_libraries(KMidiDialogTests PRIVATE KMidiCore wx::core wx::base wx::webview uiautomationcore oleacc)
+    target_compile_options(KMidiDialogTests PRIVATE $<$<COMPILE_LANGUAGE:CXX>:${KMIDI_WARNINGS}>)
+    target_link_options(KMidiDialogTests PRIVATE /MANIFEST:NO)
+    add_test(NAME dialogs COMMAND KMidiDialogTests)
+    set_tests_properties(dialogs PROPERTIES TIMEOUT 60)
 endif()
 
 set_property(DIRECTORY PROPERTY VS_STARTUP_PROJECT KMidi)

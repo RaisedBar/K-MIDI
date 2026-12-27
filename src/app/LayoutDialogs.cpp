@@ -590,6 +590,9 @@ void ControllersDialog::load(int index) {
     const ControllerMapping& main = m ? *m : p->mode == PedalSettings::Mode::Switch ? p->tip : p->continuous;
     pedalMode_->SetSelection(p ? static_cast<int>(p->mode) : 0);
     sends_->SetSelection(main.pitchBend ? 1 : 0);
+    // This sets the range of the values, which must come first: a pitch bend value above 127 would be cut to 127 by the
+    // range left from a controller that sends a CC
+    updateEnabled();
     cc_->SetValue(main.cc);
     setChannel(channel_, main.channel);
     ringCc_->SetValue(p ? p->ring.cc : 65);
@@ -598,7 +601,6 @@ void ControllersDialog::load(int index) {
     maximum_->SetValue(main.maximum);
     invert_->SetValue(p && p->invert);
     swap_->SetValue(p && p->swapTipRing);
-    updateEnabled();
 }
 
 void ControllersDialog::save(int index) {

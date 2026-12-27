@@ -252,7 +252,7 @@ MainFrame::MainFrame() : wxFrame(nullptr, wxID_ANY, "K-MIDI", wxDefaultPosition,
     }, ID_ContextHelp);
     Bind(wxEVT_MENU, [this](wxCommandEvent&) { help::showShortcuts(this); }, ID_Shortcuts);
     Bind(wxEVT_MENU, [this](wxCommandEvent&) {
-        wxMessageBox("K-MIDI 0.1\n\nMakes Native Instruments Kontrol S MK3 MIDI templates (.kmt) from "
+        wxMessageBox("K-MIDI " KMIDI_VERSION "\n\nMakes Native Instruments Kontrol S MK3 MIDI templates (.kmt) from "
                      "Cakewalk .ins, Asp .toml and REAPER .reabank instrument definitions.",
                      "About K-MIDI", wxOK | wxICON_INFORMATION, this);
     }, wxID_ABOUT);
@@ -415,18 +415,21 @@ void MainFrame::openInstrumentFile(const wxString& path) {
     setLayout(autoLayout(chosen));
 
     int ccs = 0, others = 0, placed = 0;
-    for (const Parameter& p : instrument_.parameters) {
-        if (p.kind == ParamKind::Program || p.kind == ParamKind::Note) continue;
+    for (const Parameter& p : chosen.parameters) {
         (canAssign(p) ? ccs : others)++;
         if (layout_.find(p.ref())) ++placed;
     }
+    wxString notes = chosen.notes.empty()
+                         ? wxString()
+                         : wxString::Format(" Its %zu named notes are at the end of the parameters list.",
+                                            chosen.notes.size());
     if (ccs == 0 && !instrument_.presets.empty())
         say(wxString::Format("Opened %s: it has %zu presets and no controllers, so program change controls were "
                              "placed.",
-                             u8(instrument_.name), instrument_.presets.size()));
+                             u8(instrument_.name), instrument_.presets.size()) + notes);
     else
         say(wxString::Format("Opened %s: %d controllers placed on %zu pages.", u8(instrument_.name), placed,
-                             layout_.pages.size()));
+                             layout_.pages.size()) + notes);
     if (others > 0)
         SetStatusText(wxString::Format("%d CCs. %d RPNs and NRPNs are listed but can't be placed: Kontrol S MK3 "
                                        "templates only send CCs.", ccs, others));
@@ -534,13 +537,7 @@ void MainFrame::onAutoLayout() {
         return;
     kmidi::Layout before = layout_;
     auto selection = selectedSlot();
-    kmidi::Layout layout = autoLayout(instrument_);
-    layout.name = layout_.name;
-    layout.colour = layout_.colour;
-    layout.midiChannel = layout_.midiChannel;
-    layout.zones = layout_.zones;
-    layout.kmtBase = layout_.kmtBase;
-    layout_ = layout;
+    layout_ = layOutAgain(layout_, instrument_);
     refreshAll();
     recordChange("Automatic layout", before, selection);
     say("Laid out again.");
@@ -599,15 +596,23 @@ void MainFrame::onPlace(std::optional<ControlKind> kind) {
             start = id;
             last = id;
             placedNames.push_back(p->name);
-            placedText = u8("A button that plays middle C is on " + describe(id) + ". Edit it to choose the note.");
+            placedText = p->pitch >= 0
+                             ? u8(p->name + " is on " + describe(id) + ".")
+                             : u8("A button that plays middle C is on " + describe(id) + ". Edit it to choose the note.");
             continue;
         }
-        ControlKind k = kind.value_or(isToggle(*p) ? ControlKind::Button : ControlKind::Knob);
+        ControlKind k = kind.value_or(isToggle(*p) || p->exactValues ? ControlKind::Button : ControlKind::Knob);
         SlotId id = layout_.assignNext(*p, k, start.kind == k ? start : SlotId{start.page, k, 0});
         start = id;
         last = id;
         placedNames.push_back(p->name);
         placedText = u8(p->name + " is on " + describe(id) + ".");
+        if (p->exactValues) {
+            if (layout_.at(id).mode == ButtonMode::Trigger && k == ControlKind::Button)
+                placedText += wxString::Format(" It sends bank number %d. Edit it to choose another.",
+                                               layout_.at(id).maximum);
+            placedText += " The bank changes at the next program change.";
+        }
     }
     if (last) {
         refreshAll();
@@ -638,7 +643,8 @@ void MainFrame::onEdit() {
         say("K-MIDI can't edit this control, so it is kept as it was in the template. You can move or clear it.");
         return;
     }
-    SlotDialog dialog(this, *id, slot, instrument_.find(*slot.param), layout_.midiChannel);
+    SlotDialog dialog(this, *id, slot, instrument_.find(*slot.param), layout_.midiChannel,
+                      instrument_.notes);
     if (dialog.ShowModal() != wxID_OK || dialog.slot() == slot) return;
     kmidi::Layout before = layout_;
     layout_.at(*id) = dialog.slot();
@@ -820,6 +826,13 @@ wxString MainFrame::selectedParameterHelp() const {
                                : wxString::Format(" It is on %zu controls.", places.size());
         return text + "\n";
     }
+    if (p.kind == ParamKind::Note && p.pitch >= 0) {
+        wxString places = placesText(p);
+        return wxString::Format("%s is one of the instrument's notes: %s. Enter, Ctrl+P or Ctrl+Shift+K places a "
+                                "button that plays it while held. Only buttons play notes. ",
+                                u8(p.name), u8(noteDescription(p.pitch))) +
+               (places.empty() ? wxString("It isn't placed.") : "It is on " + places + ".") + "\n";
+    }
     if (p.kind == ParamKind::Note) {
         wxString text = "Note places a button that plays a note, for instruments that do something when a note is "
                         "played, such as a drum or a key switch. Enter, Ctrl+P or Ctrl+Shift+K places a button that "
@@ -840,10 +853,14 @@ wxString MainFrame::selectedParameterHelp() const {
         text.RemoveLast();
         text += ".";
     }
+    if (p.exactValues)
+        text += " It chooses the bank that the next program change takes its program from, so place program change as "
+                "well. Enter or Ctrl+P places a button that steps through the banks, or sends one bank's number if the "
+                "numbers aren't evenly spaced. It can be placed on as many controls as you like.";
     if (!canAssign(p))
         text += " It can't be placed: Kontrol S MK3 templates only send CCs, program changes and notes.";
     else if (layout_.find(p.ref()))
-        text += " It is on " + placesText(p.ref()) + ".";
+        text += " It is on " + placesText(p) + ".";
     else
         text += " It isn't placed.";
     return text + "\n";
@@ -870,8 +887,7 @@ wxString MainFrame::selectedSlotHelp() const {
 
 void MainFrame::setInstrument(const Instrument& instrument) {
     instrument_ = instrument;
-    // Program change and note are offered for every instrument, first in the list
-    instrument_.parameters.insert(instrument_.parameters.begin(), {programChangeParameter(instrument), noteParameter()});
+    instrument_.parameters = offeredParameters(instrument);
     paramTable_->setRowCount(static_cast<long>(instrument_.parameters.size()));
     paramTable_->refreshAll();
     if (!instrument_.parameters.empty()) paramTable_->selectRow(0);
@@ -922,13 +938,14 @@ wxString MainFrame::paramText(long row, int column) const {
     const Parameter& p = instrument_.parameters[row];
     switch (column) {
         case 0: return u8(p.name);
-        case 1: return u8(sendsText(p.ref()));
+        case 1: return u8(parameterSendsText(p));
         case 2:
+            if (p.pitch >= 0) return {};
             return p.valueNames.empty() ? rangeText(p.minimum, p.maximum)
                                         : wxString::Format("%zu values", p.valueNames.size());
         case 3:
             if (!canAssign(p)) return "Can't be sent";
-            return placesText(p.ref());
+            return placesText(p);
         default: return {};
     }
 }
@@ -959,17 +976,23 @@ wxString MainFrame::slotParameterText(const Slot& slot) const {
     }
     if (!slot.editable()) return "Kept from the template";
     wxString text = u8(sendsText(*slot.param));
-    if (slot.param->kind == ParamKind::Note)
-        text = wxString::Format("Note %s (%d), velocity %d", u8(noteName(slot.pitch)), slot.pitch, slot.velocity);
+    if (slot.param->kind == ParamKind::Note) {
+        auto named = instrument_.notes.find(slot.pitch);
+        wxString name = named != instrument_.notes.end() && named->second != slot.label
+                            ? u8(", " + named->second)
+                            : wxString();
+        text = wxString::Format("Note %s (%d)%s, velocity %d", u8(noteName(slot.pitch)), slot.pitch, name,
+                                slot.velocity);
+    }
     else if (const Parameter* p = instrument_.find(*slot.param))
         if (p->name != slot.label && p->kind != ParamKind::Program) text += u8(" (" + p->name + ")");
     if (slot.channel != kTemplateChannel) text += wxString::Format(", channel %d", slot.channel + 1);
     return text;
 }
 
-wxString MainFrame::placesText(ParamRef ref) const {
+wxString MainFrame::placesText(const Parameter& parameter) const {
     wxString text;
-    for (SlotId id : layout_.findAll(ref)) {
+    for (SlotId id : layout_.placesOf(parameter)) {
         if (!text.empty()) text += "; ";
         wxString place = u8(describe(id));
         if (!text.empty()) place.MakeLower();

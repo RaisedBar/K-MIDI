@@ -127,11 +127,15 @@ std::string noteDescription(int note);
 
 // A slot set up to send a parameter on a knob or button, with its name as the label and its range clamped to 0-127.
 // A button for a parameter with named values steps through them when it has more than two; a program change
-// button steps up through the programs. A note button plays middle C.
+// button steps up through the programs. A note button plays middle C, or its own note while held if the parameter is one
+// of the instrument's named notes. A bank select button steps through the banks if their numbers are evenly spaced;
+// otherwise it sends the first bank's number.
 Slot makeSlot(const Parameter& parameter, ControlKind kind);
 
 // Whether a parameter can be sent by a .kmt template: CCs, program changes and notes, not RPNs or NRPNs.
 bool canAssign(const Parameter& parameter);
+// What a parameter sends, as sendsText(), with the note for a named note: "Note C1 (36)"
+std::string parameterSendsText(const Parameter& parameter);
 
 class Layout {
 public:
@@ -153,12 +157,14 @@ public:
     std::optional<SlotId> find(ParamRef ref) const;
     // Every slot that sends the parameter
     std::vector<SlotId> findAll(ParamRef ref) const;
+    // Every slot that sends the parameter; for a named note, only the buttons that play that note
+    std::vector<SlotId> placesOf(const Parameter& parameter) const;
     // The channel, 0-15, a slot or zone sends on
     int channelOf(int channel) const { return channel == kTemplateChannel ? midiChannel : channel; }
 
     // Puts the parameter in the slot (replacing what is there), taking it out of any other slot that sends it on the
-    // template's channel. Program changes and notes aren't taken out of other slots, as a template may have several
-    // (a button to step down and another to step up, say).
+    // template's channel. Program changes, notes and bank selects aren't taken out of other slots, as a template may have
+    // several (a button to step down and another to step up, say).
     void assign(SlotId id, const Parameter& parameter);
     // Puts the parameter in the first empty slot of this kind at or after 'from', adding a page if they're all
     // full, and returns where it went.
@@ -212,5 +218,8 @@ private:
 // RPN/NRPN numbers, and names that mean a number is unused. An instrument with presets but no CCs gets program
 // change buttons to step down and up, and a knob to choose any program.
 Layout autoLayout(const Instrument& instrument);
+// The automatic layout again for a template already begun: its controls are replaced, and everything else (name,
+// colour, channel, keyboard zones, wheels, pedals and picture) is kept.
+Layout layOutAgain(const Layout& current, const Instrument& instrument);
 
 }  // namespace kmidi

@@ -128,6 +128,11 @@ Instrument loadTomlInstrument(const std::string& utf8Path) {
         for (auto& [number, p] : parameters) instrument.parameters.push_back(std::move(p));
     }
 
+    // Note names; numbers that aren't MIDI notes are left out
+    if (const toml::table* notes = data["notes"].as_table())
+        for (const auto& [note, name] : valueNames(*notes, utf8Path + ": [notes]"))
+            if (note >= 0 && note < 128 && !trim(name).empty()) instrument.notes[note] = trim(name);
+
     // Presets
     static const std::map<std::string, BankSelect> bankSelectNames = {
         {"cc0_cc32", BankSelect::CC0_CC32}, {"cc0", BankSelect::CC0}, {"cc32", BankSelect::CC32},
@@ -153,9 +158,12 @@ Instrument loadTomlInstrument(const std::string& utf8Path) {
                 if (!number) throw std::runtime_error(utf8Path + ": a [[banks]] entry has no number");
                 byNumber[static_cast<int>(*number)] = t;
             }
-        for (const auto& [number, bank] : byNumber)
-            addPresets((*bank)["presets"].as_table(), number,
-                       (*bank)["name"].value_or("Bank " + std::to_string(number)));
+        for (const auto& [number, bank] : byNumber) {
+            std::string name = (*bank)["name"].value_or("Bank " + std::to_string(number));
+            Preset select = makePreset(bankSelect, number, name, 0, "");
+            instrument.banks.push_back({select.bankMsb, select.bankLsb, name});
+            addPresets((*bank)["presets"].as_table(), number, name);
+        }
     }
     addPresets(data["presets"].as_table(), -1, "");
     return instrument;

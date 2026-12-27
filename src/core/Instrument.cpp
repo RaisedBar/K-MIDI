@@ -6,7 +6,9 @@
 #include <fstream>
 #include <iterator>
 #include <regex>
+#include <set>
 #include <stdexcept>
+#include <utility>
 
 namespace kmidi {
 
@@ -48,6 +50,64 @@ Parameter noteParameter() {
     p.number = 0;
     p.name = "Note";
     return p;
+}
+
+std::vector<Parameter> bankSelectParameters(const Instrument& instrument) {
+    std::set<std::pair<int, int>> banks;
+    std::map<int, std::set<std::string>> msbs, lsbs;
+    auto addBank = [&](int msb, int lsb, const std::string& name) {
+        if (msb < 0 && lsb < 0) return;
+        banks.insert({msb, lsb});
+        if (msb >= 0) msbs[msb].insert(trim(name));
+        if (lsb >= 0) lsbs[lsb].insert(trim(name));
+    };
+    for (const Bank& bank : instrument.banks) addBank(bank.msb, bank.lsb, bank.name);
+    for (const Preset& preset : instrument.presets) addBank(preset.bankMsb, preset.bankLsb, preset.bankName);
+    // One bank, numbered 0, needs no selecting
+    if (banks.empty() || (banks.size() == 1 && banks.begin()->first <= 0 && banks.begin()->second <= 0)) return {};
+
+    std::vector<Parameter> result;
+    bool both = !msbs.empty() && !lsbs.empty();
+    auto add = [&](int cc, const std::map<int, std::set<std::string>>& values, const char* name) {
+        if (values.empty()) return;
+        Parameter p;
+        p.number = cc;
+        p.name = both ? name : "Bank select";
+        if (const Parameter* own = instrument.find({ParamKind::CC, cc})) p = *own;
+        p.exactValues = true;
+        if (p.valueNames.empty()) {
+            for (const auto& [value, names] : values) {
+                std::string only = names.size() == 1 ? *names.begin() : "several banks";
+                p.valueNames[value] = only.empty() ? "bank " + std::to_string(value) : only;
+            }
+            p.minimum = p.valueNames.begin()->first;
+            p.maximum = p.valueNames.rbegin()->first;
+        }
+        result.push_back(std::move(p));
+    };
+    add(0, msbs, "Bank select MSB");
+    add(32, lsbs, "Bank select LSB");
+    return result;
+}
+
+std::vector<Parameter> offeredParameters(const Instrument& instrument) {
+    std::vector<Parameter> own = instrument.parameters;
+    std::vector<Parameter> offered{programChangeParameter(instrument), noteParameter()};
+    for (Parameter& bank : bankSelectParameters(instrument)) {
+        auto it = std::find_if(own.begin(), own.end(), [&](const Parameter& p) { return p.ref() == bank.ref(); });
+        if (it != own.end())
+            *it = std::move(bank);
+        else
+            offered.push_back(std::move(bank));
+    }
+    offered.insert(offered.end(), own.begin(), own.end());
+    for (const auto& [pitch, name] : instrument.notes) {
+        Parameter p = noteParameter();
+        p.name = name;
+        p.pitch = pitch;
+        offered.push_back(std::move(p));
+    }
+    return offered;
 }
 
 static bool isValidUtf8(const std::string& s) {

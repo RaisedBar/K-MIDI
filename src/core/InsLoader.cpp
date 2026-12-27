@@ -12,6 +12,7 @@ namespace kmidi {
 namespace {
 
 const char* const kPatchNames = "Patch Names";
+const char* const kNoteNames = "Note Names";
 const char* const kControllerNames = "Controller Names";
 const char* const kRpnNames = "RPN Names";
 const char* const kNrpnNames = "NRPN Names";
@@ -19,7 +20,7 @@ const char* const kInstrumentDefinitions = "Instrument Definitions";
 
 // The standard section names, so that ".patch names" reads as "Patch Names"
 std::string standardSectionName(const std::string& name) {
-    for (const char* standard : {kPatchNames, "Note Names", kControllerNames, kRpnNames, kNrpnNames,
+    for (const char* standard : {kPatchNames, kNoteNames, kControllerNames, kRpnNames, kNrpnNames,
                                  kInstrumentDefinitions})
         if (lower(name) == lower(standard)) return standard;
     return name;
@@ -169,6 +170,10 @@ Instrument InsLoader::build(const std::string& name, const Entries& entries, siz
         } else if (lowerKey == "bankselmethod") {
             if (isNumber(value) && value.size() == 1 && value[0] <= '3')
                 bankSelect = static_cast<BankSelect>(value[0] - '0');
+        } else if (lowerKey == "key[*,*]") {
+            // The note names for every preset, as Asp uses for the instrument's; those of one bank or preset aren't read
+            for (auto& [note, noteName] : resolveList(kNoteNames, value, fileIndex))
+                if (note < 128 && !noteName.empty()) instrument.notes[note] = noteName;
         } else if (lowerKey == "control" || lowerKey == "rpn" || lowerKey == "nrpn") {
             namedLists[lowerKey] = value;
         }

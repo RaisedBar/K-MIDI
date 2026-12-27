@@ -739,7 +739,8 @@ static void testTemplates() {
 
     for (const char* name : {"Groove Synthesis 3rd Wave.kmt", "Groove Synthesis 3rd Wave Multitimbral.kmt",
                              "ASM Hydrasynth Deluxe.kmt", "ASM Hydrasynth Deluxe Multi.kmt", "Moog Taurus 3.kmt",
-                             "DSI Prophet 08.kmt", "DSI Prophet 08 Multi.kmt", "Boss DR-880.kmt"}) {
+                             "DSI Prophet 08.kmt", "DSI Prophet 08 Multi.kmt", "Boss DR-880.kmt",
+                             "Eventide Blackhole.kmt", "Roland JP-08.kmt"}) {
         std::string text = readBytes(dir + "/" + name);
         CHECK(writeKmt(parseKmt(text), none) == text);
     }
@@ -906,6 +907,94 @@ static void testRemapChannels() {
           "the template's channel: 3 controls on pages 1 to 3, keys C-2 to G8 and the wheels, pedals or touch strip");
 }
 
+static void testNamedNotes() {
+    Instrument poly = loadTomlInstrument(kData + "/lib/Test Poly.toml");
+    CHECK((poly.notes == std::map<int, std::string>{{36, "Bass Drum"}, {38, "Snare"}}));
+    // A virtual instrument has its base's notes
+    auto virt = resolveFromLibrary(loadTomlInstrument(kData + "/virtual.toml"),
+                                   librarySearchDirs(kData + "/virtual.toml"), nullptr);
+    CHECK(virt && virt->notes == poly.notes);
+    // Key[*,*] in an .ins file; the names for one preset aren't the instrument's
+    InsLoader loader;
+    loader.addFile(kData + "/a-synth.ins");
+    CHECK((loader.instrument(0, "Synth").notes == std::map<int, std::string>{{36, "Kick"}, {38, "Snare"}}));
+
+    std::vector<Parameter> offered = offeredParameters(poly);
+    CHECK(offered[0].kind == ParamKind::Program && offered[1].kind == ParamKind::Note && offered[1].pitch == -1);
+    const Parameter& snare = offered.back();
+    CHECK(snare.name == "Snare" && snare.pitch == 38 && canAssign(snare) && parameterSendsText(snare) == "Note D1 (38)");
+    CHECK(parameterSendsText(offered[1]) == "Note");
+
+    Layout layout = autoLayout(poly);
+    SlotId first = layout.assignNext(snare, ControlKind::Button, {0, ControlKind::Button, 0});
+    const Parameter& kick = offered[offered.size() - 2];
+    layout.assignNext(kick, ControlKind::Button, first);
+    CHECK(layout.at(first).label == "Snare" && layout.at(first).pitch == 38 && layout.at(first).mode == ButtonMode::Gate);
+    CHECK((layout.placesOf(snare) == std::vector<SlotId>{first}) && layout.placesOf(offered[1]).size() == 2);
+    json written = json::parse(writeKmt(layout, poly));
+    CHECK(written["pages"][first.page]["buttons"][first.index]["mapping"]["assignment"]["note_on"]["pitch"] == 38);
+}
+
+static void testBankSelect() {
+    // Test Poly has one bank, number 1, and lists CC 0 itself: it keeps its name and place
+    Instrument poly = loadTomlInstrument(kData + "/lib/Test Poly.toml");
+    std::vector<Parameter> banks = bankSelectParameters(poly);
+    CHECK(banks.size() == 1 && banks[0].number == 0 && banks[0].name == "Bank Select" && banks[0].exactValues);
+    CHECK((banks[0].valueNames == std::map<int, std::string>{{1, "User"}}));
+    CHECK(offeredParameters(poly).size() == poly.parameters.size() + 2 + poly.notes.size());
+    Slot one = makeSlot(banks[0], ControlKind::Button);
+    CHECK(one.mode == ButtonMode::Trigger && one.maximum == 1 && one.label == "User");
+
+    // Banks by MSB and LSB
+    Instrument synth;
+    for (int lsb : {64, 65, 66})
+        synth.presets.push_back(makePreset(BankSelect::CC0_CC32, 87 * 128 + lsb, "Preset " + std::to_string(lsb), 0, "A"));
+    banks = bankSelectParameters(synth);
+    CHECK(banks.size() == 2 && banks[0].name == "Bank select MSB" && banks[1].number == 32);
+    CHECK(banks[0].valueNames.at(87) == "several banks" && banks[1].valueNames.at(65) == "Preset 65");
+    Slot step = makeSlot(banks[1], ControlKind::Button);
+    CHECK(step.mode == ButtonMode::Increment && step.minimum == 64 && step.maximum == 66 && step.step == 1);
+    CHECK(offeredParameters(synth).size() == 4);
+
+    // Bank numbers with gaps aren't stepped through, which would send numbers between them
+    synth.presets.push_back(makePreset(BankSelect::CC0_CC32, 87 * 128 + 80, "Card", 0, "A"));
+    banks = bankSelectParameters(synth);
+    step = makeSlot(banks[1], ControlKind::Button);
+    CHECK(step.mode == ButtonMode::Trigger && step.maximum == 64);
+    // A button for each bank: placing another keeps the first
+    Layout layout;
+    layout.assignNext(banks[1], ControlKind::Button, {0, ControlKind::Button, 0});
+    layout.assignNext(banks[1], ControlKind::Button, {0, ControlKind::Button, 0});
+    CHECK(layout.placesOf(banks[1]).size() == 2);
+
+    // Banks listed without their presets
+    Instrument listed;
+    listed.banks = {{0, -1, "A"}, {1, -1, "B"}};
+    CHECK(bankSelectParameters(listed).size() == 1 && bankSelectParameters(listed)[0].valueNames.at(1) == "B");
+
+    // One bank numbered 0, or no banks, needs none
+    Instrument plain;
+    CHECK(bankSelectParameters(plain).empty());
+    plain.presets = {makePreset(BankSelect::CC0_CC32, 0, "Only", 0, "A")};
+    CHECK(bankSelectParameters(plain).empty());
+}
+
+static void testLayOutAgain() {
+    // A template read on channel 3: its wheels go on following its channel after the automatic layout
+    Instrument poly = loadTomlInstrument(kData + "/lib/Test Poly.toml");
+    Layout layout = autoLayout(poly);
+    layout.midiChannel = 2;
+    layout = parseKmt(writeKmt(layout, poly));
+    layout.name = "Kept";
+    layout = layOutAgain(layout, poly);
+    CHECK(layout.name == "Kept" && layout.midiChannel == 2 &&
+          layout.pages.size() == autoLayout(poly).pages.size());
+    layout.midiChannel = 6;
+    std::set<int> channels;
+    collectChannelValues(json::parse(writeKmt(layout, poly)), channels);
+    CHECK((channels == std::set<int>{6}));
+}
+
 int main(int argc, char** argv) {
     if (argc == 3 && std::string(argv[1]) == "--library") return checkLibrary(argv[2]);
     if ((argc == 3 || (argc == 4 && std::string(argv[3]) == "--all")) && std::string(argv[1]) == "--templates")
@@ -923,7 +1012,9 @@ int main(int argc, char** argv) {
                              Test{"wheels, touch strip and pedals", testControllers},
                              Test{"keyboard zones", testZones},
                              Test{"picture and MIDI output", testTemplateOptions},
-                             Test{"changing channels", testRemapChannels}}) {
+                             Test{"changing channels", testRemapChannels},
+                             Test{"named notes", testNamedNotes}, Test{"bank select", testBankSelect},
+                             Test{"laying out again", testLayOutAgain}}) {
         try {
             test.run();
         } catch (const std::exception& e) {

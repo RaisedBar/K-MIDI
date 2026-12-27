@@ -101,9 +101,11 @@ std::vector<std::string> librarySearchDirs(const std::string& utf8Path) {
         std::error_code ec;
         if (!fs::is_directory(dir, ec)) return;
         std::string s = toUtf8(fs::weakly_canonical(dir, ec));
-        // Skip a directory inside one already listed, which would be searched twice
+        // Skip a directory inside one already listed, which would be searched twice (but not one whose name only
+        // starts the same, such as "instruments 2" beside "instruments")
+        const char separator = static_cast<char>(fs::path::preferred_separator);
         for (const std::string& existing : dirs)
-            if (lower(s).rfind(lower(existing), 0) == 0) return;
+            if ((lower(s) + separator).rfind(lower(existing) + separator, 0) == 0) return;
         dirs.push_back(s);
     };
 

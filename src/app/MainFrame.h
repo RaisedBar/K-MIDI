@@ -63,7 +63,7 @@ private:
     wxString slotText(long row, int column) const;
     wxString slotParameterText(const kmidi::Slot& slot) const;
     wxString slotSettingsText(kmidi::SlotId id, const kmidi::Slot& slot) const;
-    wxString placesText(kmidi::ParamRef ref) const;  // "Page 1, knob 3; page 4, knob 3 (channel 2)"
+    wxString placesText(const kmidi::Parameter& parameter) const;  // "Page 1, knob 3; page 4, knob 3 (channel 2)"
     std::string keyboardText() const;                // the keyboard's zones, as a sentence
     wxString selectedParameterHelp() const;  // the start of F1's help for the lists
     wxString selectedSlotHelp() const;

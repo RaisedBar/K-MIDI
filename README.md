@@ -34,8 +34,8 @@ Narrator), and every command can be reached from the keyboard.
 
 | File | What K-MIDI uses from it |
 | --- | --- |
-| Cakewalk instrument definitions (`.ins`) | Controller (CC) names. RPN and NRPN names are listed but can't be placed (see [Limitations](#limitations-and-things-not-yet-known)). |
-| Asp instruments (`.toml`) | Controller names, ranges and value names, and virtual instruments' macros. |
+| Cakewalk instrument definitions (`.ins`) | Controller (CC) names and note names. RPN and NRPN names are listed but can't be placed (see [Limitations](#limitations-and-things-not-yet-known)). |
+| Asp instruments (`.toml`) | Controller names, ranges and value names, note names, and virtual instruments' macros. |
 | REAPER bank files (`.reabank`) | Bank and preset names only: these files have no controller names. |
 | Kontrol MIDI templates (`.kmt`) | A template made earlier, or made in Komplete Kontrol, to change and save again. |
 
@@ -437,6 +437,22 @@ Edit them to change the range of programs, or to make a button send one program 
 The help for the row says how many controls it is on. When the instrument's presets are in one bank, their names
 are the names of the program numbers.
 
+### Bank select
+
+A program change chooses a program from the bank the instrument is using. When the instrument file has banks with
+numbers, the parameters list also has *Bank select*, which sends CC 0 or CC 32, or *Bank select MSB* (CC 0) and *Bank
+select LSB* (CC 32) for an instrument that uses both. An instrument that lists those CCs itself keeps its own names for
+them. Their values are named after the banks.
+
+- **Enter**, **Ctrl+P** or **Ctrl+Shift+K** places a button that steps through the banks. If the bank numbers aren't
+  evenly spaced, stepping would send numbers between them, so the button sends one bank's number instead: you hear
+  which, and can edit it to choose another.
+- **Ctrl+K** places a knob that covers the bank numbers.
+
+Bank select can be on as many controls as you like, so you can make a button for each bank. The instrument changes
+bank at the next program change, so place *Program change* as well. If the instrument uses both MSB and LSB, it needs
+both set. The automatic layout doesn't place bank select.
+
 ### Notes
 
 *Note*, the second row of the parameters list, is for buttons that play a note, for instruments that do
@@ -444,6 +460,11 @@ something when a note is played, such as a drum or a key switch. **Enter**, **Ct
 a button labelled "Note C3" that plays middle C at velocity 100; edit it to choose the note and velocity. Notes
 can be on as many buttons as you like, but only on buttons: Ctrl+K says so, and a note button can't be switched to
 a knob.
+
+If the instrument file names its notes, as those for drum machines often do, each named note has a row of its own at
+the end of the parameters list, such as "Bass Drum", which sends "Note C1 (36)". Placing it makes a button with that
+name that plays the note while it is held. When you open such an instrument, you hear how many named notes it has.
+The names are also shown beside the notes in the Edit control dialog.
 
 A note button's **When pressed** works as for other buttons: a toggle plays the note on one press and ends it on
 the next, a held button plays it while it is held, and send once only starts it.
@@ -682,8 +703,8 @@ settings until you change them.
 ## Finished templates
 
 `templates/` holds templates made with K-MIDI, ready to import into Komplete Kontrol: two for the UDO Super Gemini,
-one for the Moog Voyager, two for the Groove Synthesis 3rd Wave, two for the ASM Hydrasynth Deluxe, one for the Moog Taurus 3, two for the DSI Prophet '08, and one for the Boss
-DR-880.
+one for the Moog Voyager, two for the Groove Synthesis 3rd Wave, two for the ASM Hydrasynth Deluxe, one for the Moog Taurus 3, two for the DSI Prophet '08, and one each for the Boss
+DR-880, the Eventide Blackhole pedal and the Roland JP-08.
 
 ### UDO Super Gemini
 
@@ -882,6 +903,42 @@ Prophet '08.**
 The DR-880 responds to no other controllers, so the knobs left empty send CCs it ignores. The pad notes are from
 the Asp instrument definition `BOSS/Boss DR880.toml`. **Not yet tried on a DR-880.**
 
+### Eventide Blackhole
+
+**Eventide Blackhole.kmt** has two pages on channel 1. The pedal receives every channel unless you change it.
+
+- Page 1: knobs Mix, Gravity, Feedback, Size, Lo, Hi, Out Level and Preset (presets 1 to 127); buttons Active (off is
+  bypass), Freeze and Tap Tempo. Lo, Hi and Out Level are neutral at the middle, so they show values either side of it.
+- Page 2: the other secondary parameters, Delay, Q, Depth and Rate, and Exp Pedal, which moves whatever the pedal's
+  expression pedal is set up to change.
+
+Both pages have "Preset -" and "Preset +" (buttons 7 and 8), through presets 1 to 127. Don't use them while the
+Blackhole is in save mode: a program change then saves over that preset.
+
+The controllers are from the pedal's Quick Reference Guide, written up as **Eventide Blackhole.toml** in the same
+folder. The guide gives no value for tap tempo, so the template sends 127. **Not yet tried on a Blackhole.**
+
+### Roland JP-08
+
+**Roland JP-08.kmt** has four pages on channel 1:
+
+- Page 1, LFO and oscillators (blue buttons): LFO rate and delay, the modulation amounts, PWM, cross modulation, and
+  VCO-2's range and tune; buttons step through the waves, VCO-1's range and the modulation routings, and switch sync.
+- Page 2, mixer, filter and amplifier (orange): VCO mix, high-pass cutoff, cutoff, resonance, modulation amounts, key
+  follow and level; buttons for the filter slope, the filter's envelope and the amplifier's LFO amount.
+- Page 3, envelopes (green): attack, decay, sustain and release of both; buttons for envelope 1's polarity and key
+  follow.
+- Page 4, settings (purple): portamento time, delay level, time and feedback, bend range (0 to 12 semitones) and a
+  Patch knob; buttons Portamento, Poly, Solo, Unison, Chorus (off and three settings) and Dual.
+
+"Patch -" and "Patch +" (white, buttons 7 and 8 on pages 2 to 4) step through the 64 patches. In Dual mode the JP-08
+receives the Lower part on the next channel up; use Layout > Copy pages for another channel for a part 2.
+
+The controllers and their switch settings are from a list of the JP-08's MIDI controllers in "A User's Guide To The
+Roland JP-08", written up as **Roland JP-08.toml** in the same folder. The JP-08 needs firmware 1.10 or later. Chorus is
+undocumented by Roland. The panel's dual switch also sends CC 81 (current part) when turned off, which the
+template's doesn't. **Not yet tried on a JP-08.**
+
 ## Instrument file formats
 
 ### Cakewalk instrument definitions (.ins)
@@ -896,6 +953,7 @@ K-MIDI reads `.ins` files as Asp does:
 - Presets come from `Patch[bank]=` (and `Patch[*]=` for any bank), with `BankSelMethod=` saying how banks are
   selected, including Cakewalk's built-in `0..127` and `1..128` lists. An instrument with no `Patch` entries uses
   the patch names list with its own name, as General MIDI does.
+- Note names come from the list `Key[*,*]=` names, for every bank and preset. Lists for one bank or preset aren't read.
 - A file that isn't valid UTF-8 is read as Windows-1252, as older `.ins` files are.
 
 When you open an `.ins` file, only that file is read, so a list it takes from another `.ins` file isn't found.
@@ -912,8 +970,9 @@ From an Asp `.toml` file, K-MIDI reads:
   table in `[value_lists]`. `default` is ignored. CC numbers outside 0 to 127 are ignored.
 - `[value_lists]`
 - `[presets]` and `[[banks]]` (with `number`, `name` and `presets`)
+- `[notes]`: names of notes 0 to 127 (`36 = "Bass Drum"`)
 
-Other tables, such as `[notes]` and `[cv]`, are ignored. A file with a syntax error, a parameter without a name, a
+Other tables, such as `[cv]` and the note names of a single preset (`[preset_notes]`), are ignored. A file with a syntax error, a parameter without a name, a
 range whose minimum is above its maximum, or `values` naming a missing value list can't be opened, and the message
 says which line or entry is wrong.
 
@@ -1012,8 +1071,8 @@ control in the template controls list.
 - **Kontrol S MK3 only.** The Kontrol S MK2 stores MIDI templates differently (all in one settings file) and
   isn't supported.
 - **CCs, program changes and notes only.** Kontrol S MK3 templates can't send RPNs or NRPNs (Native Instruments staff
-  have said NRPN isn't supported), so those parameters are listed but can't be placed. Bank select isn't sent
-  with program changes.
+  have said NRPN isn't supported), so those parameters are listed but can't be placed. A control sends one
+  message, so bank select needs a control of its own (see [Bank select](#bank-select)).
 - **Program changes are untested in Komplete Kontrol.** Their format was worked out from templates other people
   posted, not checked by loading a template K-MIDI wrote.
 - **Notes and relative knobs are untested.** Few posted templates use them, so what a note button's toggle
@@ -1051,7 +1110,8 @@ src/app/             the wxWidgets program
   Accessibility_msw.cpp   Windows: accessible names (MSAA dynamic annotation)
   Announce_mac.mm    macOS: VoiceOver announcements and accessible names
   Announce_generic.cpp    other platforms: does nothing
-tests/               tests and their instrument files
+tests/               tests (Tests.cpp for the template logic, DialogTests.cpp for the dialogs) and their instrument files
+docs/                release notes, a screen reader checklist, and drafts of announcements
 installer/           the Windows installer and portable zip (Inno Setup script, make-installer.ps1), and the
                      Mac app (make-mac-portable.sh)
 triplets/            vcpkg settings for the Mac libraries: static, for macOS 11 and later
@@ -1069,7 +1129,9 @@ test files are copied from Asp's tests.
 
 ## Tests
 
-`ctest --preset windows-tests` runs `KMidiTests`, which checks:
+`ctest --preset windows-tests` runs two programs. `KMidiDialogTests` (Windows only) makes dialogs without showing them,
+and checks that looking through the wheels and pedals changes nothing, and that the instrument's note names are shown.
+`KMidiTests` checks:
 
 - reading `.ins` files: lists from other files, `BasedOn`, lists based on each other, bank select methods, and
   built-in patch lists
@@ -1087,6 +1149,8 @@ test files are copied from Asp's tests.
 - buttons that step through named values
 - note buttons and relative knobs read, written and placed
 - the wheels, touch strip and pedals read and set, with only the ones changed rewritten
+- named notes and bank select read, offered and placed
+- laying out again keeps everything but the controls
 - keyboard zones split and joined, and their settings written, read back and kept
 - picture sizes read from PNG, JPEG and WebP files, and the picture, hide-name and MIDI output settings set
 - channels and keyboard zones: copying pages for another channel, placing and switching controls on other

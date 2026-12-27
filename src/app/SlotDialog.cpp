@@ -19,7 +19,7 @@
 using namespace kmidi;
 
 SlotDialog::SlotDialog(wxWindow* parent, SlotId id, const Slot& slot, const Parameter* parameter,
-                       int templateChannel)
+                       int templateChannel, const std::map<int, std::string>& noteNames)
     : wxDialog(parent, wxID_ANY, wxString::FromUTF8("Edit " + describe(id))), id_(id), slot_(slot) {
     auto* top = new wxBoxSizer(wxVERTICAL);
 
@@ -71,7 +71,10 @@ SlotDialog::SlotDialog(wxWindow* parent, SlotId id, const Slot& slot, const Para
     if (slot.param && slot.param->kind == ParamKind::Note) {
         note_ = static_cast<wxChoice*>(
             addRow("&Note:", [](wxWindow* p) -> wxWindow* { return new wxChoice(p, wxID_ANY); }));
-        for (int n = 0; n <= 127; ++n) note_->Append(wxString::FromUTF8(noteDescription(n)));
+        for (int n = 0; n <= 127; ++n) {
+            auto named = noteNames.find(n);
+            note_->Append(wxString::FromUTF8(noteDescription(n) + (named == noteNames.end() ? "" : ", " + named->second)));
+        }
         note_->SetSelection(std::clamp(slot.pitch, 0, 127));
         help::set(note_, "Note", help::kSlotNote);
         velocity_ = static_cast<wxSpinCtrl*>(addRow("&Velocity:", [](wxWindow* p) -> wxWindow* {

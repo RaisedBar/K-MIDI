@@ -33,6 +33,8 @@ struct Parameter {
     int minimum = 0;
     int maximum = 127;
     std::map<int, std::string> valueNames;  // optional names of values, e.g. 0 = "off"
+    int pitch = -1;            // one of the instrument's named notes: which note, 0-127
+    bool exactValues = false;  // only the named values mean anything (bank numbers), not those between them
 
     ParamRef ref() const { return {kind, number}; }
 };
@@ -43,6 +45,13 @@ struct Preset {
     int bankLsb = -1;
     std::string bankName;
     int program = 0;
+    std::string name;
+};
+
+// A bank an instrument has, whether or not its presets are known; -1 as for Preset
+struct Bank {
+    int msb = -1;
+    int lsb = -1;
     std::string name;
 };
 
@@ -59,12 +68,20 @@ struct Instrument;
 Parameter programChangeParameter(const Instrument& instrument);
 // The note "parameter" offered for every instrument, for buttons that play a note
 Parameter noteParameter();
+// Bank select parameters (CC 0, CC 32 or both) for an instrument with banks, with the banks' names as
+// the names of their values. A bank select CC the instrument lists itself keeps its name and place.
+std::vector<Parameter> bankSelectParameters(const Instrument& instrument);
+// Everything offered for placing: program change, note, bank select, the instrument's own parameters, then a note
+// button for each note it names.
+std::vector<Parameter> offeredParameters(const Instrument& instrument);
 
 struct Instrument {
     std::string name;
     std::string source;  // the file it came from, without its extension
     std::vector<Parameter> parameters;  // CCs, then RPNs, then NRPNs, each in number order
     std::vector<Preset> presets;
+    std::vector<Bank> banks;  // those the file lists apart from their presets (Asp .toml)
+    std::map<int, std::string> notes;  // names of notes 0-127, such as a drum machine's sounds
 
     // A virtual instrument (Asp .toml with based_on) copies another instrument and names the parameters to put
     // on the encoders: encoder index (from 0) = parameter name.
