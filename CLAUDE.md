@@ -85,7 +85,7 @@ Windows portable zip: run `.\packaging\make-windows-portable.ps1` in PowerShell.
 Accessibility checks of the running program: `python tests/accessibility_test.py build\windows-vs2022\Release\K-MIDI.exe
 templates` (needs comtypes; add group names to run only some). Run them after changing any window or dialog. They use
 hidden desktops, so they don't disturb the user's screen reader: never test by showing windows on the user's desktop. Keys
-posted there don't reach wxEVT_CHAR_HOOK, so F1 and Escape in dialogs are checked with `--real-keys`, which types into real
+posted there don't reach wxEVT_CHAR_HOOK, so F1 and Escape are checked with `--real-keys`, which types into real
 windows and so only runs on GitHub Actions (it needs the CI environment variable; don't set that on the user's computer).
 
 Mac universal app: `packaging/make-mac-portable.sh` on a Mac, or let GitHub Actions run it. `packaging/check-mac-app.sh` then

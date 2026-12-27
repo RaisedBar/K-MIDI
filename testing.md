@@ -53,14 +53,13 @@ is `build\windows-vs2022\Release\KMidiTests.exe`.
 
 - AUTO-7. Check that the Windows build on GitHub Actions passes and makes K-MIDI-0.2.0-portable.zip.
 
-  Result: failed on 2026-12-27, commit 9a86c3c. The program built, its tests passed and the zip was made, but in the
-  accessibility check the page in the F1 help window never appeared. The same check passes on the main computer. The cause
-  isn't known; the check now reports what the window held.
+  Result: passed on 2026-12-27, commit e38a051. Earlier runs failed because help pages don't load on the hidden desktop of
+  GitHub's computers. The help check now runs there with real keys instead (AUTO-8).
 
-- AUTO-8. Check F1 on every control of every dialog, and Escape, with a real keyboard's keys. The Windows build does this
+- AUTO-8. Check F1 on every control of the main window and every dialog, and Escape, with a real keyboard's keys. The Windows build does this
   in its step "Check accessibility".
 
-  Result: not tested.
+  Result: passed on 2026-12-27, commit e38a051: 235 checks, in the main window and every dialog.
 
 - AUTO-9. Check that the Mac app starts and shows a window, on Apple Silicon and Intel. The Mac build does this in its step
   "Check that the app starts".
