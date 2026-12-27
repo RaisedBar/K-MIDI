@@ -1157,6 +1157,7 @@ src/app/             the wxWidgets program
   Announce_mac.mm    macOS: VoiceOver announcements and accessible names
   Announce_generic.cpp    other platforms: does nothing
 tests/               tests (Tests.cpp for the template logic, DialogTests.cpp for the dialogs) and their instrument files
+tools/               record-switches.py, which records the CC values a synth's switches send (Windows, Python 3)
 docs/                release notes, a screen reader checklist, and drafts of announcements
 installer/           the Windows installer and portable zip (Inno Setup script, make-installer.ps1), and the
                      Mac app (make-mac-portable.sh)

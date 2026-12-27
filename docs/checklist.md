@@ -35,6 +35,15 @@ This finds the values their switches use, so the switches can become buttons in 
 
 1. Set the synth to send control changes over USB. On the JX-03, hold CHORUS and press PATCH 9, then choose 2. On the SE-02,
    hold EXIT while turning it on, press 5, turn VALUE to USB, and press VALUE to save.
-2. Record what it sends with a program that logs MIDI as text.
-3. Move one switch slowly through every position, saying or noting each position's name. Do one switch at a time.
-4. Keep the log with the names: each position should send the same CC with a different value.
+2. Close any program using the synth's MIDI input. In a command prompt in the project folder, run
+   `python tools/record-switches.py`, and type the number of the synth's input.
+3. Type a switch's name. For each position, move the switch to it, type the position's name and press Enter. For the first
+   position, move the switch away and back first, as a synth only sends when something moves.
+4. Press Enter without a name when the switch is done, then name the next switch. Press Enter without a name again to
+   finish. Everything is saved, after each position, in a text file whose name starts with "switches".
+
+JX-03 switches to record: LFO Wave; DCO-1 Range, Wave, LFO and Env; DCO-2 Range, Wave, Cross Mod, LFO and Env; DCO envelope
+polarity; filter envelope polarity; VCA mode; Chorus; and the assign mode (poly, unison, solo).
+
+SE-02 switches to record: the Range and Waveform of each oscillator; XMOD to mod wheel (A, B, C); Glide type; filter Normal
+or Invert; Release; Gate or LFO; LFO Wave, Mode and Sync; and the two LFO mod wheel switches.
