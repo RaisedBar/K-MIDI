@@ -59,6 +59,7 @@ TAB, ENTER, ESCAPE, END, HOME, RIGHT, DOWN, F1 = 0x09, 0x0D, 0x1B, 0x23, 0x24, 0
 WS_VISIBLE, WS_DISABLED, WS_TABSTOP = 0x10000000, 0x08000000, 0x00010000
 REAL_KEYS = False  # set by --real-keys
 WAIT = 15.0  # seconds before giving up on something that should happen
+PAGE_WAIT = 60.0  # the same for a help page: the web view can be slow to start the first time on a new computer
 
 
 class StartupInfo(ctypes.Structure):
@@ -391,7 +392,18 @@ def help_page(app, title, below):
         text = " ".join(parts.GetElement(i).CurrentName or "" for i in range(parts.Length))
         return text if "Press Escape" in text else None
 
-    return dialog, app.wait(page, "the help page for " + title)
+    started = time.monotonic()
+    try:
+        text = app.wait(page, "the help page for " + title, PAGE_WAIT)
+    except AssertionError as error:
+        # Says what was there instead, as this may happen only on a computer nobody can look at
+        inside = "; ".join("%s '%s'" % (class_of(c), text_of(c)[:60]) for c in app.children(dialog))
+        said = app.texts(dialog)[:300]
+        raise AssertionError("%s. The window '%s' holds: %s. It reads: %s" % (error, text_of(dialog), inside, said))
+    taken = time.monotonic() - started
+    if taken > 5:
+        print("  The help page for %s took %.0f seconds to appear" % (title, taken))
+    return dialog, text
 
 
 def check_help(app, report, window, where):

@@ -43,8 +43,10 @@ jobs:
           Expand-Archive build\windows-vs2022\portable\K-MIDI-*-portable.zip "$env:RUNNER_TEMP\unzipped"
           $exe = (Get-ChildItem "$env:RUNNER_TEMP\unzipped" -Recurse -Filter K-MIDI.exe).FullName
           python tests\accessibility_test.py $exe templates
-          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $hidden = $LASTEXITCODE
+          # Runs even if the checks above failed, so that one build shows everything
           python tests\accessibility_test.py --real-keys $exe templates
+          if ($hidden -ne 0 -or $LASTEXITCODE -ne 0) { exit 1 }
 
       - uses: actions/upload-artifact@v4
         with:

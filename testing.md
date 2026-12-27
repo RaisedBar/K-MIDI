@@ -43,7 +43,7 @@ is `build\windows-vs2022\Release\KMidiTests.exe`.
 
 - AUTO-5. Push the branch and check that the Mac build on GitHub Actions passes and makes K-MIDI-0.2.0-mac.zip.
 
-  Result: not tested. On 2026-12-27 GitHub had no Mac free, so the build never started.
+  Result: passed on 2026-12-27, commit 1b1496c.
 
 - AUTO-6. Check the running program's accessibility:
   `python tests/accessibility_test.py build\windows-vs2022\Release\K-MIDI.exe templates`. Expect 0 failed.
@@ -53,7 +53,9 @@ is `build\windows-vs2022\Release\KMidiTests.exe`.
 
 - AUTO-7. Check that the Windows build on GitHub Actions passes and makes K-MIDI-0.2.0-portable.zip.
 
-  Result: not tested.
+  Result: failed on 2026-12-27, commit 9a86c3c. The program built, its tests passed and the zip was made, but in the
+  accessibility check the page in the F1 help window never appeared. The same check passes on the main computer. The cause
+  isn't known; the check now reports what the window held.
 
 - AUTO-8. Check F1 on every control of every dialog, and Escape, with a real keyboard's keys. The Windows build does this
   in its step "Check accessibility".
@@ -63,7 +65,7 @@ is `build\windows-vs2022\Release\KMidiTests.exe`.
 - AUTO-9. Check that the Mac app starts and shows a window, on Apple Silicon and Intel. The Mac build does this in its step
   "Check that the app starts".
 
-  Result: not tested.
+  Result: passed on 2026-12-27, commit 1b1496c, on both.
 
 ## Part 2: Windows and screen reader tests
 
