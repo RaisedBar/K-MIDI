@@ -1158,7 +1158,8 @@ tests/               tests (Tests.cpp for the template logic, DialogTests.cpp fo
 tools/               record-switches.py, which records the CC values a synth's switches send (Windows, Python 3)
 testing.md           the tests a person still has to do, with software and with instruments, and their results
 docs/                release notes and drafts of announcements
-packaging/           scripts that make the portable versions: make-windows-portable.ps1 and make-mac-portable.sh
+packaging/           scripts that make the portable versions, make-windows-portable.ps1 and make-mac-portable.sh, and
+                     check-mac-app.sh, which checks that the Mac app starts
 triplets/            vcpkg settings for the Mac libraries: static, for macOS 11 and later
 .github/workflows/   the Windows and Mac builds on GitHub Actions
 samples/kmt/         templates made by Komplete Kontrol, which the .kmt format was worked out from
@@ -1216,7 +1217,9 @@ minute:
 python tests/accessibility_test.py build\windows-vs2022\Release\K-MIDI.exe templates
 ```
 
-It can't tell how a screen reader reads all this, and can't press Escape or F1 in the dialogs: see testing.md.
+With `--real-keys` it checks F1 and Escape in the dialogs instead. That types into windows on the desktop, so it only runs
+on a build machine: GitHub Actions does it on every push. Neither can tell how a screen reader reads all this: see
+testing.md.
 
 `KMidiTests --templates "C:\path\to\folder"` opens every `.kmt` in a folder and its subfolders, writes each
 back, and lists the settings that writing changes: the first five for each file, or all of them with `--all`

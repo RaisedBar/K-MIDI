@@ -5,6 +5,11 @@
 Needs Windows, Python 3.8 or later and comtypes (python -m pip install comtypes). Each group of checks runs its own copy
 of the program on its own hidden desktop, so nothing appears on the screen, takes the focus or makes a screen reader speak.
 It can't tell what a screen reader says: only that names, values, focus and messages are there for it to read.
+
+    python tests/accessibility_test.py --real-keys <K-MIDI.exe> <templates folder>
+
+This checks F1 and Escape in the dialogs instead, which need keys from a real keyboard. It opens windows on the desktop and
+types into them, so it only runs on a build machine (where the environment variable CI is set).
 """
 import sys
 
@@ -52,6 +57,7 @@ kernel32.CloseHandle.argtypes = [w.HANDLE]
 SHIFT, CTRL, ALT = 0x10, 0x11, 0x12
 TAB, ENTER, ESCAPE, END, HOME, RIGHT, DOWN, F1 = 0x09, 0x0D, 0x1B, 0x23, 0x24, 0x27, 0x28, 0x70
 WS_VISIBLE, WS_DISABLED, WS_TABSTOP = 0x10000000, 0x08000000, 0x00010000
+REAL_KEYS = False  # set by --real-keys
 WAIT = 15.0  # seconds before giving up on something that should happen
 
 
@@ -69,6 +75,26 @@ class ProcessInfo(ctypes.Structure):
 class GuiInfo(ctypes.Structure):
     _fields_ = [("cb", w.DWORD), ("flags", w.DWORD), ("active", w.HWND), ("focus", w.HWND), ("capture", w.HWND),
                 ("menu", w.HWND), ("move", w.HWND), ("caret", w.HWND), ("rc", w.RECT)]
+
+
+class KeyInput(ctypes.Structure):
+    _fields_ = [("vk", w.WORD), ("scan", w.WORD), ("flags", w.DWORD), ("time", w.DWORD), ("extra", ctypes.c_size_t)]
+
+
+class Input(ctypes.Structure):
+    # The padding makes it the size of Windows' INPUT, whose largest member is the mouse's
+    _fields_ = [("kind", w.DWORD), ("key", KeyInput), ("padding", ctypes.c_ubyte * 8)]
+
+
+def type_keys(*keys):
+    """Presses the keys in order, then releases them in reverse, as on a real keyboard."""
+    events = [(k, 0) for k in keys] + [(k, 2) for k in reversed(keys)]
+    inputs = (Input * len(events))()
+    for event, (vk, flags) in zip(inputs, events):
+        extended = 1 if vk in (END, HOME, RIGHT, DOWN) else 0
+        event.kind, event.key = 1, KeyInput(vk, user32.MapVirtualKeyW(vk, 0), flags | extended, 0, 0)
+    if user32.SendInput(len(events), inputs, ctypes.sizeof(Input)) != len(events):
+        raise ctypes.WinError(ctypes.get_last_error())
 
 
 class Report:
@@ -108,11 +134,13 @@ class App:
     _numbers = itertools.count()
 
     def __init__(self, exe, *files):
-        name = "KMidiTest%d_%d" % (os.getpid(), next(self._numbers))
-        self.old_desktop = user32.GetThreadDesktop(kernel32.GetCurrentThreadId())
-        self.desktop = user32.CreateDesktopW(name, None, None, 0, 0x10000000, None)
-        if not self.desktop or not user32.SetThreadDesktop(self.desktop):
-            raise ctypes.WinError(ctypes.get_last_error())
+        name = self.desktop = None
+        if not REAL_KEYS:
+            name = "KMidiTest%d_%d" % (os.getpid(), next(self._numbers))
+            self.old_desktop = user32.GetThreadDesktop(kernel32.GetCurrentThreadId())
+            self.desktop = user32.CreateDesktopW(name, None, None, 0, 0x10000000, None)
+            if not self.desktop or not user32.SetThreadDesktop(self.desktop):
+                raise ctypes.WinError(ctypes.get_last_error())
         self.uia = comtypes.client.CreateObject(UIA.CUIAutomation, interface=UIA.IUIAutomation)
         start, self.info = StartupInfo(), ProcessInfo()
         start.cb, start.desktop = ctypes.sizeof(start), name
@@ -136,8 +164,9 @@ class App:
         kernel32.CloseHandle(self.info.process)
         kernel32.CloseHandle(self.info.thread)
         self.uia = None
-        user32.SetThreadDesktop(self.old_desktop)
-        user32.CloseDesktop(self.desktop)
+        if self.desktop:
+            user32.SetThreadDesktop(self.old_desktop)
+            user32.CloseDesktop(self.desktop)
 
     def running(self):
         return kernel32.WaitForSingleObject(self.info.process, 0) == 0x102
@@ -187,7 +216,7 @@ class App:
 
     def cancel(self, dialog):
         """Closes a dialog as its Cancel button does. Escape and F1 in a dialog need keys from a real keyboard, which
-        a hidden desktop can't have; tests/DialogTests.cpp checks that each control in a dialog has help."""
+        a hidden desktop can't have: see --real-keys."""
         user32.PostMessageW(self.named(dialog, "Cancel"), 0xF5, 0, 0)
         self.gone(dialog)
 
@@ -225,7 +254,22 @@ class App:
             return ""
 
     # ---- keyboard and menus ----
+    def in_front(self):
+        """Whether the program, or its help page, has the keyboard."""
+        front = user32.GetForegroundWindow()
+        pid = w.DWORD()
+        user32.GetWindowThreadProcessId(w.HWND(front), ctypes.byref(pid))
+        return pid.value == self.info.pid
+
     def key(self, vk, *modifiers, to=None):
+        if REAL_KEYS:
+            if not self.in_front():
+                user32.SetForegroundWindow(w.HWND(next(iter(self.windows()), self.main)))
+            self.wait(self.in_front, "the program to be in front, so no keys were typed", 5)
+            type_keys(*modifiers, vk)
+            time.sleep(0.05)
+            self.settle()
+            return
         target = to or self.focus() or self.main
         thread = user32.GetWindowThreadProcessId(w.HWND(target), None)
         mine = kernel32.GetCurrentThreadId()
@@ -550,6 +594,58 @@ def closing(exe, templates, report):
             app.close()
 
 
+def dialog_keys(command, title, template):
+    """F1 on every control of a dialog, then Escape to close it. Needs --real-keys."""
+    def run(exe, templates, report):
+        app = App(exe, os.path.join(templates, template))
+        try:
+            app.menu(command)
+            escape_closes(app, report, app.dialog(title), title)
+        finally:
+            app.close()
+    return run
+
+
+def escape_closes(app, report, dialog, where):
+    check_help(app, report, dialog, where)
+    before = len(app.windows())
+    app.key(ESCAPE)
+    try:
+        app.gone(dialog)
+        report.check(len(app.windows()) == before - 1 and app.main in app.windows(),
+                     where + ": Escape closes more than the dialog")
+    except AssertionError:
+        report.check(False, where + ": Escape doesn't close the dialog")
+
+
+def edit_keys(exe, templates, report):
+    app = App(exe, os.path.join(templates, "Boss DR-880.kmt"))
+    try:
+        table = app.tab_to(app.main, "Template controls")
+        # Page 1's first knob and first button, and page 2's first button, which plays a note
+        for row, where in ((0, "Edit, knob"), (8, "Edit, button"), (24, "Edit, note button")):
+            app.key(HOME)
+            for _ in range(row):
+                app.key(DOWN)
+            app.key(ENTER)
+            escape_closes(app, report, app.dialog(), where)
+            report.check(app.focus() == table, where + ": closing it doesn't return to the list")
+    finally:
+        app.close()
+
+
+REAL_KEY_GROUPS = {
+    "keys in the edit control dialog": edit_keys,
+    "keys in MIDI channels": dialog_keys("MIDI channels...", "MIDI channels", "Boss DR-880.kmt"),
+    "keys in copy pages": dialog_keys("Copy pages for another channel...", "Copy pages for another channel",
+                                      "Moog Voyager.kmt"),
+    "keys in keyboard zones": dialog_keys("Keyboard zones...", "Keyboard zones", "Boss DR-880.kmt"),
+    "keys in wheels and pedals": dialog_keys("Wheels, touch strip and pedals...", "Wheels, touch strip and pedals",
+                                             "Moog Voyager.kmt"),
+    "keys in picture and MIDI output": dialog_keys("Picture and MIDI output...", "Picture and MIDI output",
+                                                   "Moog Voyager.kmt"),
+}
+
 GROUPS = {
     "main window": main_window,
     "main window help": main_help,
@@ -576,7 +672,7 @@ def run_group(name, exe, templates):
     def work():  # a new thread each time, as a thread that has used a desktop may not be able to change it
         comtypes.CoInitializeEx(0)
         try:
-            GROUPS[name](exe, templates, report)
+            (REAL_KEY_GROUPS if REAL_KEYS else GROUPS)[name](exe, templates, report)
         except AssertionError as error:
             report.check(False, str(error))
         except Exception:
@@ -592,13 +688,19 @@ def run_group(name, exe, templates):
 
 
 def main():
-    if len(sys.argv) < 3:
+    global REAL_KEYS
+    arguments = [a for a in sys.argv[1:] if a != "--real-keys"]
+    REAL_KEYS = "--real-keys" in sys.argv
+    if len(arguments) < 2:
         sys.exit(__doc__)
-    exe, templates = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
+    if REAL_KEYS and not os.environ.get("CI"):
+        sys.exit("--real-keys opens windows and types into them, which would disturb whoever is using this computer, so it "
+                 "only runs on a build machine. Run the test without it here.")
+    exe, templates = os.path.abspath(arguments[0]), os.path.abspath(arguments[1])
     if not os.path.isfile(exe):
         sys.exit("There is no program at %s. Build it first." % exe)
-    names = sys.argv[3:] or list(GROUPS)
-    with concurrent.futures.ThreadPoolExecutor(3) as pool:
+    names = arguments[2:] or list(REAL_KEY_GROUPS if REAL_KEYS else GROUPS)
+    with concurrent.futures.ThreadPoolExecutor(1 if REAL_KEYS else 3) as pool:  # there is only one real keyboard
         reports = list(pool.map(lambda n: run_group(n, exe, templates), names))
     for report in reports:
         print("%s: %d checks, %d failed" % (report.name, report.checks, report.failures))

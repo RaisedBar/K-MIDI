@@ -55,6 +55,16 @@ is `build\windows-vs2022\Release\KMidiTests.exe`.
 
   Result: not tested.
 
+- AUTO-8. Check F1 on every control of every dialog, and Escape, with a real keyboard's keys. The Windows build does this
+  in its step "Check accessibility".
+
+  Result: not tested.
+
+- AUTO-9. Check that the Mac app starts and shows a window, on Apple Silicon and Intel. The Mac build does this in its step
+  "Check that the app starts".
+
+  Result: not tested.
+
 ## Part 2: Windows and screen reader tests
 
 Note which screen reader and version you used.
