@@ -704,7 +704,7 @@ settings until you change them.
 
 `templates/` holds templates made with K-MIDI, ready to import into Komplete Kontrol: two for the UDO Super Gemini,
 one for the Moog Voyager, two for the Groove Synthesis 3rd Wave, two for the ASM Hydrasynth Deluxe, one for the Moog Taurus 3, two for the DSI Prophet '08, and one each for the Boss
-DR-880, the Eventide Blackhole pedal and the Roland JP-08.
+DR-880, the Eventide Blackhole pedal, and the Roland JP-08, JX-03 and SE-02.
 
 ### UDO Super Gemini
 
@@ -938,6 +938,52 @@ The controllers and their switch settings are from a list of the JP-08's MIDI co
 Roland JP-08", written up as **Roland JP-08.toml** in the same folder. The JP-08 needs firmware 1.10 or later. Chorus is
 undocumented by Roland. The panel's dual switch also sends CC 81 (current part) when turned off, which the
 template's doesn't. **Not yet tried on a JP-08.**
+
+### Roland JX-03
+
+**Roland JX-03.kmt** has five pages on channel 1:
+
+- Page 1, LFO and DCO-1: LFO rate, delay and wave, the DCOs' LFO depth, and DCO-1's range, wave and modulation switches.
+- Page 2, DCO-2: range, wave, tune, fine tune, cross modulation and modulation switches, and the DCOs' envelope depth.
+- Page 3, mixer and filter: mix, high-pass cutoff, cutoff, resonance, modulation depths, pitch follow and envelope
+  polarity.
+- Page 4, envelope and amplifier: attack, decay, sustain, release, amplifier mode and level, the DCOs' envelope polarity,
+  and chorus.
+- Page 5, settings: delay level, time and feedback, portamento time, assign mode, bend range and a Patch knob; a button
+  for portamento.
+
+"Patch -" and "Patch +" (buttons 7 and 8 on every page) step through the 48 patches. The JX-03 needs firmware 1.10 or later.
+
+**The switches are on knobs.** Roland gives the CC number of each switch, such as DCO-1 Range, but not the values that
+choose its settings. A knob from 0 to 127 covers whatever the values are, though the settings may all be close to its
+lowest end. Once the values are known, Ctrl+B changes such a knob to a button, and Enter sets its values.
+
+The controllers are from the Asp instrument definition `Roland/Boutique/Roland JX-03.toml`, which follows Roland's MIDI
+Implementation Chart version 1.01. **Not yet tried on a JX-03.**
+
+### Roland SE-02
+
+**Roland SE-02.kmt** has seven pages on channel 1:
+
+- Page 1, oscillators: range and wave of each, and the tuning of oscillators 2 and 3; buttons for sync and oscillator 3's
+  keyboard control.
+- Page 2, mixer and cross modulation: the levels of the oscillators, noise and feedback, and the three XMOD amounts.
+- Page 3, filter: cutoff, emphasis, contour, attack, decay, sustain, the envelope's effect on oscillator 2, and normal or
+  invert; buttons for the two key track switches and multiple triggering.
+- Page 4, amplifier and glide: attack, decay, sustain, the release switch, gate or LFO, patch volume, glide and glide type.
+- Page 5, LFOs: rate, wave, amounts, mode and sync, and the pulse width LFO's rate and depth.
+- Page 6, performance: what the mod wheel and aftertouch do, and the bend range.
+- Page 7, delay and settings: delay time, regeneration and amount, contour depth, octave, transpose, volume and a Patch
+  knob; a button for transpose.
+
+Every page has Bank, "Patch -" and "Patch +" (buttons 6 to 8). Bank steps through A, B, C, User and D; the bank changes
+when you next press a patch button. Bank D needs firmware 1.10 or later.
+
+As on the JX-03, switches whose CC values aren't known are on knobs from 0 to 127. The switches on buttons send 0 and 127.
+
+The controllers are written up as **Roland SE-02.toml** in the same folder, from Roland's MIDI Implementation Chart and
+the tests on an SE-02 recorded by the [se02-mcp](https://github.com/cafeTechne/se02-mcp) project. **Not yet tried on an
+SE-02 with this template.**
 
 ## Instrument file formats
 

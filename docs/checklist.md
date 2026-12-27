@@ -1,6 +1,6 @@
 # Checks for 0.2.0 that need a person
 
-None of these needs a synthesizer. Part 2 may need the keyboard connected.
+Parts 1 and 2 need no synthesizer. Part 2 may need the keyboard connected. Part 3 needs the JX-03 and SE-02.
 
 ## Part 1: with a screen reader
 
@@ -28,3 +28,13 @@ None of these needs a synthesizer. Part 2 may need the keyboard connected.
 3. If it is accepted, check that its pages, names, colours and split are as README.md describes.
 4. Export or save it from Komplete Kontrol and keep the file: comparing it with the original shows what Komplete Kontrol
    changes.
+
+## Part 3: the JX-03 and SE-02
+
+This finds the values their switches use, so the switches can become buttons in the templates.
+
+1. Set the synth to send control changes over USB. On the JX-03, hold CHORUS and press PATCH 9, then choose 2. On the SE-02,
+   hold EXIT while turning it on, press 5, turn VALUE to USB, and press VALUE to save.
+2. Record what it sends with a program that logs MIDI as text.
+3. Move one switch slowly through every position, saying or noting each position's name. Do one switch at a time.
+4. Keep the log with the names: each position should send the same CC with a different value.

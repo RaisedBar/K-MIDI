@@ -740,7 +740,8 @@ static void testTemplates() {
     for (const char* name : {"Groove Synthesis 3rd Wave.kmt", "Groove Synthesis 3rd Wave Multitimbral.kmt",
                              "ASM Hydrasynth Deluxe.kmt", "ASM Hydrasynth Deluxe Multi.kmt", "Moog Taurus 3.kmt",
                              "DSI Prophet 08.kmt", "DSI Prophet 08 Multi.kmt", "Boss DR-880.kmt",
-                             "Eventide Blackhole.kmt", "Roland JP-08.kmt"}) {
+                             "Eventide Blackhole.kmt", "Roland JP-08.kmt",
+                             "Roland JX-03.kmt", "Roland SE-02.kmt"}) {
         std::string text = readBytes(dir + "/" + name);
         CHECK(writeKmt(parseKmt(text), none) == text);
     }

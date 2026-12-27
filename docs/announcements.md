@@ -15,7 +15,7 @@ program changes, notes, keyboard zones, and the wheels and pedals.
 I use a screen reader, so it is designed to work fully with one and from the keyboard. It works just as well without.
 
 There are also finished templates for some hardware, including the Moog Voyager, UDO Super Gemini, ASM Hydrasynth Deluxe,
-Groove Synthesis 3rd Wave and Roland JP-08. Most haven't been tried on the instruments themselves, so I'd be glad to hear
+Groove Synthesis 3rd Wave, and Roland JP-08, JX-03 and SE-02. Most haven't been tried on the instruments themselves, so I'd be glad to hear
 how they behave.
 
 Download: https://github.com/RaisedBar/K-MIDI/releases

@@ -1,0 +1,90 @@
+# Roland SE-02. The CC numbers are from Roland's SE-02 MIDI Implementation Chart v1.00. CC 116 and 117, bank D (which
+# needs firmware 1.10), the switches that send 0 and 127, and what the chart's "OSC FINE 1" and "2", "OSC ENV 1" and
+# "OSC KYBD" control are from tests on an SE-02 recorded at https://github.com/cafeTechne/se02-mcp (docs/notes.md).
+# The CC values of the switches with several positions aren't documented, so those have no value names here.
+# Programs: bank select (CC 0), then a program change 0-127.
+
+[instrument]
+name = "Roland SE-02"
+bank_select = "cc0"
+
+[[banks]]
+number = 0
+name = "A"
+[[banks]]
+number = 1
+name = "B"
+[[banks]]
+number = 2
+name = "C"
+[[banks]]
+number = 3
+name = "User"
+[[banks]]
+number = 4
+name = "D"
+
+[controllers]
+1 = "Modulation"
+5 = "Glide"
+7 = "Volume"
+9 = "Glide Type"
+13 = "Mod Wheel Mix"
+16 = "XMOD Osc 2 to Filter"
+17 = "XMOD Osc 3 to Osc 2"
+18 = "XMOD Osc 3 to Pulse Width"
+19 = "Osc 2 Range"
+20 = "Osc 2 Waveform"
+21 = "Osc Sync On/Off"
+22 = "Osc 1 Range"
+24 = "Osc 1 Waveform"
+25 = "Osc 3 Range"
+26 = "Osc 3 Waveform"
+27 = "Osc 2 Tune"
+28 = "Osc 3 Tune"
+29 = "Osc 2 Filter Envelope"
+30 = "Osc 3 Keyboard On/Off"
+31 = "XMOD to Mod Wheel"
+41 = "Noise Level"
+47 = "Filter Attack"
+48 = "Osc 1 Level"
+49 = "Osc 2 Level"
+50 = "Osc 3 Level"
+51 = "Feedback Level"
+52 = "Filter Decay"
+53 = "Filter Sustain"
+56 = "Amp Sustain"
+57 = "Key Track 1/3 On/Off"
+58 = "Key Track 2/3 On/Off"
+59 = "Filter Contour"
+60 = "Multi Trigger On/Off"
+61 = "Filter Normal or Invert"
+62 = "Release"
+63 = "Gate or LFO"
+64 = "Hold On/Off"
+71 = "Filter Emphasis"
+73 = "Amp Attack"
+74 = "Filter Cutoff"
+75 = "Amp Decay"
+80 = "Mod Wheel Depth"
+81 = "Contour Depth"
+82 = "Delay Time"
+83 = "Delay Regen"
+84 = "Aftertouch to LFO"
+85 = "Aftertouch to Cutoff"
+87 = "Bend Range"
+91 = "Delay Amount"
+102 = "LFO Rate"
+103 = "LFO to Osc"
+104 = "LFO Wave"
+105 = "LFO to Filter"
+106 = "LFO Mod Wheel to Osc"
+107 = "LFO Mod Wheel to Filter"
+108 = "LFO Mode"
+109 = "LFO Sync"
+112 = "Octave Shift"
+113 = "Transpose"
+114 = "Transpose On/Off"
+115 = "Patch Volume"
+116 = "PWM LFO Rate"
+117 = "PWM LFO Depth"

@@ -179,10 +179,14 @@ https://community.native-instruments.com/discussion/34299 (read 2026-12-21 throu
 - Telling people about K-MIDI (the user asked, 2026-12-21): investigate posting a link to K-MIDI in the Native
   Instruments forum (perhaps the template sharing thread, https://community.native-instruments.com/discussion/34278),
   and send a link to the Komplete Kontrol email list.
-- Templates still wanted (the user asked, 2026-12-21): the user's Roland Boutique units. The JP-08 is done; the
-  manuals folder also has the JX-03 and SE-02, so ask which the user has. Asp's definitions give their CC numbers but
-  not their switches' values, and assume 0-127 is divided into steps. The JP-08's list shows it uses small numbers
-  (0, 1, 2) instead, so Asp's JP-08 definition is wrong there, and the others may be: find their value lists first.
+- The user has a Roland JX-03 and SE-02 (confirmed 2026-12-27). Their templates were made that day, JX-03 from Asp's
+  definition and SE-02 from `templates/Roland SE-02.toml`. The CC values of their switches aren't documented anywhere
+  found (Roland's charts, midi.guide, editors), so those switches are knobs from 0 to 127. To find them: with CC Out
+  set to USB, move each switch and note the CC values sent; then make the knobs buttons. The CC list in the JX-03 guide
+  in `X:\manuals\roland\JX03` is the JU-06's by mistake: don't use it. se02-mcp's notes give the SE-02's stored switch
+  values (0, 1, 2), which may not be its CC values.
+- Asp's Boutique definitions assume switches divide 0-127 into steps. The JP-08's list shows it uses small numbers
+  (0, 1, 2) instead, so Asp's JP-08 definition is wrong there, and its others may be.
 - Test the Eventide Blackhole template (tap tempo's value, whether Active and Freeze follow the buttons) and the JP-08
   template (switch values, chorus, dual) on the hardware.
 - Release 0.2.0: push, get the Mac zip from GitHub Actions, then follow README.md, "Publishing a release", with
