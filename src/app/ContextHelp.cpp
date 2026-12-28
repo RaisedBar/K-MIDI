@@ -122,11 +122,11 @@ wxString footer(bool shortcuts) {
 
 // The help page. Keys pressed inside the web view don't reach the dialog, so the page handles Escape and Shift+F1
 // itself by "going to" kmidihelp:close or kmidihelp:shortcuts, which the dialog catches.
+// The page's own title is an invisible character: the window is called "Help" and the heading says the topic, and a
+// screen reader would read any other title once for the page and again for each window around it.
 wxString pageHtml(const std::vector<Shown>& parts, bool shortcuts) {
     wxString html =
-        "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"utf-8\">\n<title>" +
-        escapeHtml(parts.front().title) +
-        "</title>\n<style>\n"
+        "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"utf-8\">\n<title>&#8203;</title>\n<style>\n"
         ":root { color-scheme: light dark; }\n"
         "body { font: 11pt \"Segoe UI\", system-ui, -apple-system, sans-serif; margin: 12px 18px; line-height: 1.45; }\n"
         "h1 { font-size: 1.35em; margin: 0 0 .6em; }\n"
@@ -147,7 +147,23 @@ wxString pageHtml(const std::vector<Shown>& parts, bool shortcuts) {
             "  if (e.key === 'Escape') { e.preventDefault(); location.href = 'kmidihelp:close'; }\n"
             "  else if (e.key === 'F1') { e.preventDefault(); if (e.shiftKey) location.href = 'kmidihelp:shortcuts'; }\n"
             "});\n"
-            "document.getElementById('top').focus();\n"
+            // The heading gets the focus at once, and again a moment after the page has the keyboard: a screen
+            // reader that is still loading the page misses the first one. A key or click in between cancels it.
+            "var heading = document.getElementById('top'), again = 0;\n"
+            "heading.focus();\n"
+            "function cancel() { clearTimeout(again); again = -1; }\n"
+            "function focusAgain() {\n"
+            "  if (again) return;\n"
+            "  again = setTimeout(function () {\n"
+            "    var fresh = heading.cloneNode(true);\n"  // a new element, so that the focus is reported again
+            "    heading.replaceWith(fresh);\n"
+            "    fresh.focus();\n"
+            "  }, 500);\n"
+            "}\n"
+            "document.addEventListener('keydown', cancel);\n"
+            "document.addEventListener('mousedown', cancel);\n"
+            "window.addEventListener('focus', focusAgain);\n"
+            "if (document.hasFocus()) focusAgain();\n"
             "</script>\n</body></html>\n";
     return html;
 }
@@ -197,7 +213,7 @@ bool addWebView(wxDialog& dlg, wxSizer* sizer, const wxString& html, bool shortc
             dlg.EndModal(wxID_MORE);
     });
     // Put the keyboard, and so the screen reader, in the page once it is shown.
-    web->SetLabel(dlg.GetTitle());  // otherwise screen readers say "wxWebView"
+    web->SetLabel(wxString());  // otherwise screen readers say "wxWebView"
     web->Bind(wxEVT_WEBVIEW_LOADED, [web](wxWebViewEvent&) {
 #ifdef __WXMSW__
         // The dialog has usually focused the web view's outer window before the page was there.
@@ -227,7 +243,7 @@ bool addWebView(wxDialog& dlg, wxSizer* sizer, const wxString& html, bool shortc
 // Shows the parts in a dialog. With 'shortcuts', Shift+F1 and a button go on to the shortcut list.
 void showParts(const std::vector<Shown>& parts, wxWindow* parent, bool shortcuts) {
     const wxString title = parts.front().title;
-    wxDialog dlg(parent, wxID_ANY, shortcuts ? "Help: " + title : title, wxDefaultPosition, wxDefaultSize,
+    wxDialog dlg(parent, wxID_ANY, shortcuts ? wxString("Help") : title, wxDefaultPosition, wxDefaultSize,
                  wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER);
     auto* s = new wxBoxSizer(wxVERTICAL);
     wxTextCtrl* text = nullptr;

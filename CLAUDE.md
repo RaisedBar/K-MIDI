@@ -229,3 +229,11 @@ The owner's rule for all the editor and librarian projects: one question, "Save 
 ## F1 help and focus (2026-12-22)
 
 F1 help was not read by JAWS: the dialog focused the web view's outer window before its page had loaded, and the later SetFocus did nothing, so focus never entered the page. The page-loaded handler in src/app/ContextHelp.cpp now passes the focus on, and the web view is named after the help topic. The same fix was confirmed with JAWS in another program. In this app it is still to be checked (testing.md, WIN-3).
+
+## What a screen reader says when the F1 help opens (2026-12-28)
+
+- The first h1 heading has the focus. It gets it as the page opens and again half a second later, as a screen reader that is
+  still loading the page misses the first one. The script in `pageHtml` does this; a key or click in between cancels it.
+- The window is just called "Help", and the web view and the page have no title of their own. They all used to have the
+  topic as their title, and JAWS read it several times before the heading. Don't give them titles again.
+- Confirmed with JAWS in another program with the same code; not yet heard in this one.

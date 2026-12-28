@@ -423,7 +423,7 @@ def check_help(app, report, window, where):
             report.check(False, "%s: %s" % (what, error))
             return
         title = text_of(dialog)
-        report.check(title.startswith("Help: ") and len(text) > 60, what + " is missing or very short")
+        report.check(title == "Help" and len(text) > 60, what + " is missing or very short")
         report.check("No help is available" not in text, what + " says there is none")
         page = [c for c in app.children(dialog) if class_of(c).startswith("Chrome_")]
 
