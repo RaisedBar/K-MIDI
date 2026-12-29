@@ -220,3 +220,12 @@ The owner's rule for all the editor and librarian projects: one question, "Save 
 ## F1 help and focus (2026-12-22)
 
 F1 help was not read by JAWS: the dialog focused the web view's outer window before its page had loaded, and the later SetFocus did nothing, so focus never entered the page. The page-loaded handler in src/app/ContextHelp.cpp now passes the focus on, and the web view is named after the help topic. The same fix was confirmed with JAWS in another program. In this app it is still to be checked with a screen reader.
+
+## Closing the F1 help quickly (2026-12-29)
+
+- Closing the help within about 100 ms of opening it could crash the program: wxWidgets' Edge web view (3.3.1 and 3.3.3) uses
+  itself when it has finished starting, and by then it had been deleted with the dialog.
+- The class `Closer` in src/app/ContextHelp.cpp now puts off closing until the web view has started, or for 5 seconds at most. Anything
+  in that file that closes the help must call `closer.close`, not `EndModal`.
+- Checked by opening and closing the help quickly, over and over, on a hidden desktop: no crashes. Not yet tried with a screen
+  reader.
