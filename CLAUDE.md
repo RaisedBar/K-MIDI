@@ -237,3 +237,17 @@ F1 help was not read by JAWS: the dialog focused the web view's outer window bef
 - The window is just called "Help", and the web view and the page have no title of their own. They all used to have the
   topic as their title, and JAWS read it several times before the heading. Don't give them titles again.
 - Confirmed with JAWS in another program with the same code; not yet heard in this one.
+
+## Closing the F1 help quickly (2026-12-29)
+
+- Closing the help within about 100 ms of opening it could crash the program: wxWidgets' Edge web view (3.3.1 and 3.3.3) uses
+  itself when it has finished starting, and by then it had been deleted with the dialog.
+- The class `Closer` in src/app/ContextHelp.cpp now puts off closing until the web view has started, or for 5 seconds at most. Anything
+  in that file that closes the help must call `closer.close`, not `EndModal`.
+- Checked by opening and closing the help quickly, over and over, on a hidden desktop: no crashes. Not yet tried with a screen
+  reader.
+
+## Commit address (2026-12-29)
+
+- This repository is public. Commits use `7331019+timburg1@users.noreply.github.com`. Git does not copy this setting between
+  computers, so in each clone run `git config user.email 7331019+timburg1@users.noreply.github.com` before committing.
