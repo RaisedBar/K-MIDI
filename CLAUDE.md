@@ -229,3 +229,8 @@ F1 help was not read by JAWS: the dialog focused the web view's outer window bef
   in that file that closes the help must call `closer.close`, not `EndModal`.
 - Checked by opening and closing the help quickly, over and over, on a hidden desktop: no crashes. Not yet tried with a screen
   reader.
+
+## Commit address (2026-12-29)
+
+- This repository is public. Commits use `7331019+timburg1@users.noreply.github.com`. Git does not copy this setting between
+  computers, so in each clone run `git config user.email 7331019+timburg1@users.noreply.github.com` before committing.
